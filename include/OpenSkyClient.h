@@ -11,8 +11,7 @@ public:
   static const char *getCompassDir(float bearing);
   static float metersToFeet(float m);
   static float msToKnots(float ms);
-  static void  fetchRoute(int index);
-  static void  extrapolatePositions(float dtSeconds, float userLat, float userLon);
+  static int getDataAgeSeconds();
 
   // Emergency & Proximity queries
   static bool hasActiveEmergency();
@@ -26,4 +25,5 @@ private:
 
   static FlightRecord flights[MAX_TRACKED_FLIGHTS];
   static int flightCount;
+  static unsigned long lastSuccessfulFetchMs;
 };

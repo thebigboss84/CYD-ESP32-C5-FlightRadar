@@ -4,7 +4,86 @@
 #include "OpenSkyClient.h"
 #include <math.h>
 
-void IssView::draw(const char *cityName, float radarRadiusKm) {
+static float normalizeLongitude(float lon) {
+  while (lon > 180.0f) lon -= 360.0f;
+  while (lon < -180.0f) lon += 360.0f;
+  return lon;
+}
+
+static bool projectOnGlobe(float lat, float lon, float centerLon,
+                           int centerX, int centerY, int radius,
+                           int &x, int &y) {
+  float latRad = lat * (float)M_PI / 180.0f;
+  float lonRad = normalizeLongitude(lon - centerLon) * (float)M_PI / 180.0f;
+  if (cosf(latRad) * cosf(lonRad) < 0.0f) return false;
+
+  x = centerX + (int)(radius * cosf(latRad) * sinf(lonRad));
+  y = centerY - (int)(radius * sinf(latRad));
+  return true;
+}
+
+static void drawEarthView(Arduino_GFX *gfx, const IssRecord &iss,
+                          float observerLat, float observerLon) {
+  const int globeX = 250;
+  const int globeY = CONTENT_Y + 94;
+  const int globeR = 55;
+  const float centerLon = normalizeLongitude(observerLon +
+      normalizeLongitude(iss.lon - observerLon) * 0.5f);
+
+  gfx->fillCircle(globeX, globeY, globeR, 0x010A);
+  gfx->drawCircle(globeX, globeY, globeR, COL_CYAN);
+
+  for (int latitude = -60; latitude <= 60; latitude += 30) {
+    float latRad = latitude * (float)M_PI / 180.0f;
+    int y = globeY - (int)(globeR * sinf(latRad));
+    int halfWidth = (int)(globeR * cosf(latRad));
+    gfx->drawFastHLine(globeX - halfWidth, y, halfWidth * 2, COL_DIM_GRAY);
+  }
+
+  for (int longitude = -60; longitude <= 60; longitude += 60) {
+    int previousX = 0;
+    int previousY = 0;
+    bool hasPreviousPoint = false;
+    for (int latitude = -90; latitude <= 90; latitude += 3) {
+      int x, y;
+      if (!projectOnGlobe((float)latitude, centerLon + longitude, centerLon,
+                          globeX, globeY, globeR, x, y)) {
+        hasPreviousPoint = false;
+        continue;
+      }
+      if (hasPreviousPoint) gfx->drawLine(previousX, previousY, x, y, COL_DIM_GRAY);
+      previousX = x;
+      previousY = y;
+      hasPreviousPoint = true;
+    }
+  }
+
+  int observerX, observerY;
+  if (projectOnGlobe(observerLat, observerLon, centerLon,
+                     globeX, globeY, globeR, observerX, observerY)) {
+    gfx->fillCircle(observerX, observerY, 3, COL_CYAN);
+    gfx->drawCircle(observerX, observerY, 5, COL_WHITE);
+    gfx->setTextColor(COL_CYAN);
+    gfx->setCursor(observerX - 9, observerY - 12);
+    gfx->print("YOU");
+  }
+
+  int issX, issY;
+  if (projectOnGlobe(iss.lat, iss.lon, centerLon,
+                     globeX, globeY, globeR, issX, issY)) {
+    gfx->fillCircle(issX, issY, 4, COL_YELLOW);
+    gfx->drawCircle(issX, issY, 6, COL_WHITE);
+    gfx->setTextColor(COL_YELLOW);
+    gfx->setCursor(issX - 9, issY + 9);
+    gfx->print("ISS");
+  }
+
+  gfx->setTextColor(COL_CYAN);
+  gfx->setCursor(globeX - 27, globeY + globeR + 8);
+  gfx->print("EARTH VIEW");
+}
+
+void IssView::draw(const char *cityName, float observerLat, float observerLon) {
   Arduino_GFX *gfx = DisplayEngine::getGfx();
   if (!gfx) return;
 
@@ -22,132 +101,69 @@ void IssView::draw(const char *cityName, float radarRadiusKm) {
   gfx->setTextSize(1);
   gfx->setTextColor(COL_PURPLE);
   gfx->setCursor(10, CONTENT_Y + 8);
-  gfx->print("INTERNATIONAL SPACE STATION (ISS)");
-
+  gfx->print("ISS ORBIT / EARTH VIEW");
   gfx->drawFastHLine(10, CONTENT_Y + 20, SCREEN_W - 20, COL_DIM_GRAY);
 
   int boxY = CONTENT_Y + 28;
   gfx->setTextColor(COL_GRAY);
   gfx->setCursor(10, boxY); gfx->print("LATITUDE:  ");
   gfx->setTextColor(COL_WHITE);
-  gfx->printf("%7.2f deg %s\n", fabsf(iss.lat), (iss.lat >= 0) ? "N" : "S");
+  gfx->printf("%7.2f deg %s", fabsf(iss.lat), iss.lat >= 0 ? "N" : "S");
 
   gfx->setCursor(10, boxY + 16);
   gfx->setTextColor(COL_GRAY); gfx->print("LONGITUDE: ");
   gfx->setTextColor(COL_WHITE);
-  gfx->printf("%7.2f deg %s\n", fabsf(iss.lon), (iss.lon >= 0) ? "E" : "W");
+  gfx->printf("%7.2f deg %s", fabsf(iss.lon), iss.lon >= 0 ? "E" : "W");
 
   gfx->setCursor(10, boxY + 32);
   gfx->setTextColor(COL_GRAY); gfx->print("ALTITUDE:  ");
   gfx->setTextColor(COL_CYAN);
-  gfx->printf("%.1f km\n", iss.alt_km);
+  gfx->printf("%.1f km", iss.alt_km);
 
   gfx->setCursor(10, boxY + 48);
   gfx->setTextColor(COL_GRAY); gfx->print("VELOCITY:  ");
   gfx->setTextColor(COL_YELLOW);
-  gfx->printf("%.0f km/h\n", iss.velocity_kmh);
+  gfx->printf("%.0f km/h", iss.velocity_kmh);
 
   gfx->setCursor(10, boxY + 64);
   gfx->setTextColor(COL_GRAY); gfx->print("SUNLIGHT:  ");
-  if (iss.daylight) {
-    gfx->setTextColor(COL_YELLOW);
-    gfx->print("DAYLIGHT");
-  } else {
-    gfx->setTextColor(COL_CYAN);
-    gfx->print("ECLIPSED (SHADOW)");
-  }
+  gfx->setTextColor(iss.daylight ? COL_YELLOW : COL_CYAN);
+  gfx->print(iss.daylight ? "DAYLIGHT" : "ECLIPSED");
 
-  gfx->drawFastHLine(10, boxY + 80, SCREEN_W - 20, COL_DIM_GRAY);
-
+  gfx->drawFastHLine(10, boxY + 80, 168, COL_DIM_GRAY);
   gfx->setCursor(10, boxY + 88);
   gfx->setTextColor(COL_GRAY);
-  gfx->printf("FROM %s:\n", cityName);
+  gfx->printf("FROM %.18s", cityName);
 
   gfx->setCursor(10, boxY + 104);
   gfx->setTextColor(COL_WHITE);
-  gfx->printf("RANGE:   %.0f km\n", iss.dist_km);
+  gfx->printf("RANGE: %.0f km", iss.dist_km);
 
   gfx->setCursor(10, boxY + 120);
-  gfx->printf("BEARING: %.0f deg (%s)\n", iss.bearing, OpenSkyClient::getCompassDir(iss.bearing));
+  gfx->printf("BEARING: %.0f deg %s", iss.bearing, OpenSkyClient::getCompassDir(iss.bearing));
 
-  // Calculate Horizon Elevation Angle
-  float theta = (iss.dist_km / 6371.0f);
-  float Re = 6371.0f;
-  float R_iss = Re + (iss.alt_km > 100.0f ? iss.alt_km : 420.0f);
-  float slantRange = sqrtf(Re * Re + R_iss * R_iss - 2.0f * Re * R_iss * cosf(theta));
-  float sinElev = (R_iss * cosf(theta) - Re) / slantRange;
-  float elevDeg = asinf(constrain(sinElev, -1.0f, 1.0f)) * 180.0f / (float)M_PI;
+  float theta = iss.dist_km / 6371.0f;
+  float earthRadius = 6371.0f;
+  float orbitalRadius = earthRadius + (iss.alt_km > 100.0f ? iss.alt_km : 420.0f);
+  float slantRange = sqrtf(earthRadius * earthRadius + orbitalRadius * orbitalRadius -
+                           2.0f * earthRadius * orbitalRadius * cosf(theta));
+  float sinElevation = (orbitalRadius * cosf(theta) - earthRadius) / slantRange;
+  float elevationDeg = asinf(constrain(sinElevation, -1.0f, 1.0f)) * 180.0f / (float)M_PI;
 
   gfx->setCursor(10, boxY + 136);
-  if (elevDeg > 0.0f) {
-    gfx->setTextColor(COL_GREEN);
-    gfx->printf("ELEVATION: +%.0f deg (ABOVE HORIZON)\n", elevDeg);
-  } else {
-    gfx->setTextColor(COL_DIM_GRAY);
-    gfx->printf("ELEVATION: %.0f deg (BELOW HORIZON)\n", elevDeg);
+  gfx->setTextColor(elevationDeg > 0.0f ? COL_GREEN : COL_DIM_GRAY);
+  gfx->printf("ELEV: %+.0f deg %s", elevationDeg,
+              elevationDeg > 0.0f ? "ABOVE HORIZON" : "BELOW HORIZON");
+
+  drawEarthView(gfx, iss, observerLat, observerLon);
+
+  if (elevationDeg > 5.0f && iss.daylight) {
+    int alertY = CONTENT_Y + CONTENT_H - 18;
+    gfx->fillRoundRect(6, alertY, SCREEN_W - 12, 16, 3, 0x02E5);
+    gfx->drawRoundRect(6, alertY, SCREEN_W - 12, 16, 3, COL_CYAN);
+    gfx->setTextColor(COL_WHITE);
+    gfx->setCursor(12, alertY + 4);
+    gfx->printf("LOOK UP! ISS %.0f deg %s  ELEV +%.0f deg",
+                iss.bearing, OpenSkyClient::getCompassDir(iss.bearing), elevationDeg);
   }
-
-  // Naked-eye visibility alert
-  if (elevDeg > 5.0f && iss.daylight) {
-    int alrtY = CONTENT_Y + CONTENT_H - 18;
-    gfx->fillRoundRect(6, alrtY, SCREEN_W - 12, 16, 3, 0x02E5);
-    gfx->drawRoundRect(6, alrtY, SCREEN_W - 12, 16, 3, 0x07E0);
-    gfx->setTextColor(0xFFFF);
-    gfx->setCursor(12, alrtY + 4);
-    gfx->printf("LOOK UP! ISS VISIBLE AT %.0f deg %s (Elev +%.0f deg)",
-                iss.bearing, OpenSkyClient::getCompassDir(iss.bearing), elevDeg);
-  }
-
-  int compX = 245;
-  int compY = CONTENT_Y + 101;
-  int compR = 48;
-
-  gfx->drawCircle(compX, compY, compR, COL_GREEN);
-  gfx->drawCircle(compX, compY, compR / 2, COL_DIM_GRAY);
-  gfx->drawFastHLine(compX - compR, compY, compR * 2, COL_DIM_GRAY);
-  gfx->drawFastVLine(compX, compY - compR, compR * 2, COL_DIM_GRAY);
-
-  gfx->setTextColor(COL_GREEN);
-  gfx->setCursor(compX - 2, compY - compR - 8); gfx->print("N");
-  gfx->setCursor(compX + compR + 4, compY - 3);  gfx->print("E");
-  gfx->setCursor(compX - 2, compY + compR + 2);  gfx->print("S");
-  gfx->setCursor(compX - compR - 8, compY - 3);  gfx->print("W");
-
-  // This is a local ground-track map, centered on the active GPS/city location.
-  // Unlike the prior bearing-only compass, the ISS marker is shown only when
-  // its ground position is within the currently selected radar range.
-  radarRadiusKm = fmaxf(radarRadiusKm, 1.0f);
-  bool issInRange = iss.dist_km <= radarRadiusKm;
-
-  gfx->fillCircle(compX, compY, 2, COL_CYAN);
-  gfx->setTextColor(COL_CYAN);
-  gfx->setCursor(compX - 14, compY - 4);
-  gfx->print("YOU");
-
-  if (issInRange) {
-    float rad = (iss.bearing - 90.0f) * 0.0174533f;
-    float mapDistance = (compR - 7) * (iss.dist_km / radarRadiusKm);
-    int issX = compX + (int)(mapDistance * cosf(rad));
-    int issY = compY + (int)(mapDistance * sinf(rad));
-
-    gfx->drawLine(compX, compY, issX, issY, COL_YELLOW);
-    gfx->fillCircle(issX, issY, 4, COL_YELLOW);
-    gfx->drawCircle(issX, issY, 6, COL_WHITE);
-    gfx->setTextColor(COL_YELLOW);
-    gfx->setCursor(compX - 10, compY + compR + 6);
-    gfx->print("ISS IN MAP");
-  } else {
-    gfx->setTextColor(COL_GRAY);
-    gfx->setCursor(compX - 18, compY - 4);
-    gfx->print("ISS OUT");
-    gfx->setCursor(compX - 18, compY + 7);
-    gfx->printf("%.0f km", iss.dist_km);
-    gfx->setTextColor(COL_DIM_GRAY);
-    gfx->setCursor(compX - 18, compY + compR + 6);
-    gfx->print("OUT OF MAP");
-  }
-
-  gfx->setTextColor(COL_GREEN);
-  gfx->setCursor(compX - 24, compY + compR + 16);
-  gfx->printf("LOCAL %.0fkm", radarRadiusKm);
 }

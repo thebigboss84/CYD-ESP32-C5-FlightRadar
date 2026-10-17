@@ -114,6 +114,7 @@ enum TrafficFilter {
 #define MAX_TRACKED_FLIGHTS 30
 #define LIST_VISIBLE_ROWS    7
 #define LIST_ROW_HEIGHT     22
+#define MAX_POSITION_AGE_SEC 90
 
 struct FlightRecord {
   char  icao[8];
@@ -141,7 +142,7 @@ struct FlightRecord {
   bool  is_military;      // true if USAF, USN, C17, etc.
   bool  is_helo_police;   // true if police, fire, medical, rotorcraft
   float vertical_rate_ms; // m/s (+ climb, - descent)
-  bool  route_fetched;
+  int   position_age_sec;
 };
 
 struct WeatherRecord {
@@ -238,11 +239,10 @@ static const CityPreset CITY_PRESETS[] = {
 // ============================================================================
 // TIMING CONSTANTS (Milliseconds)
 // ============================================================================
-#define OPENSKY_REFRESH_MS   (4UL * 60UL * 1000UL)     // 4 minutes
+#define OPENSKY_REFRESH_MS   (90UL * 1000UL)           // 90 seconds
 #define WEATHER_REFRESH_MS   (15UL * 60UL * 1000UL)    // 15 minutes
 #define ISS_REFRESH_MS       (10UL * 1000UL)           // 10 seconds
 #define SPACEX_REFRESH_MS    (30UL * 60UL * 1000UL)    // 30 minutes
 #define SEISMIC_REFRESH_MS   (2UL * 60UL * 1000UL)     // 2 minutes
 #define CLOCK_REFRESH_MS     (1000UL)                  // 1 second
 #define SWEEP_ANIM_MS        (80UL)                    // Paced radar sweep animation frame
-#define EXTRAPOLATE_MS       (2000UL)                  // Aircraft dead-reckoning movement interval

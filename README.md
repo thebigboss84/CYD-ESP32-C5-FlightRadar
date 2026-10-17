@@ -9,7 +9,7 @@ Inspired by [Flight-CYD-ESP32-Radar](https://github.com/Coreymillia/Flight-CYD-E
 ## Features
 
 ### 1. Tactical Flight Radar
-* **Live ADS-B Airspace Tracking**: Fetches real-time flight vectors via the OpenSky Network within a customizable radius (e.g. 25 km - 150 km) around your coordinates.
+* **Live ADS-B Airspace Tracking**: Fetches recent OpenSky flight vectors within a customizable radius (e.g. 25 km - 150 km) around your coordinates. Positions older than 90 seconds are excluded and the radar shows the feed age.
 * **Interactive Touch Radar Zoom**: Tap the top-left **`RNG`** card to instantly cycle through tactical zoom ranges:
   * **25 km**: Airport terminal approach & final glide path
   * **50 km**: Metro regional airspace
@@ -47,7 +47,7 @@ Multi-state priority-driven hardware indicator using the onboard WS2812 RGB LED:
 
 ### 3. Flight Directory & Route Inspector
 * **Scrollable Flight Roster**: View all aircraft in range sorted by proximity, displaying Callsign, ICAO hex, Altitude, Ground Speed, Distance, Bearing, and transponder squawk.
-* **Automatic Route Discovery**: Queries flight databases in the background to show departure and arrival airports (e.g., `Denver (DEN) -> Ontario (ONT)`).
+* **Position Freshness**: The flight list shows each aircraft position age and omits unverified origin/destination routes, because a callsign alone is not a unique flight identifier.
 * **Interactive Touch Selection**: Tap any flight in the list to reveal full route cards and climb/descent vertical speed rates.
 
 ### 4. Live Local Weather & 4-Day Forecast
@@ -59,7 +59,7 @@ Multi-state priority-driven hardware indicator using the onboard WS2812 RGB LED:
 * Real-time orbital coordinates updated via `wheretheiss.at`.
 * Displays latitude, longitude, altitude (~420 km), velocity (~27,600 km/h), and distance.
 * **Live Horizon Elevation & Sightline**: Calculates real-time elevation angle above the horizon. Displays a prominent **"LOOK UP! ISS VISIBLE AT XXX deg (Elev +XX deg)"** banner whenever the station is above the horizon in sunlight.
-* **Local ISS Map**: The mini-radar is centered on the active GPS fix or selected city and uses the active radar range. The ISS marker appears only when its ground track is inside that radius; otherwise the map clearly reports its out-of-range distance.
+* **Earth View**: A globe view shows the active GPS fix or selected city and the ISS ground position using its live latitude and longitude.
 
 ### 6. SpaceX Launch Telemetry & Sky Sightlines
 * Live countdown timer and mission telemetry for upcoming SpaceX launches (Falcon 9, Falcon Heavy, Starship) via Launch Library 2.
@@ -184,11 +184,10 @@ pio run -t upload --upload-port COM6
 ## Free APIs Used
 
 1. **[OpenSky Network](https://opensky-network.org/)**: Live ADS-B state vectors and squawk codes.
-2. **[FlightAware / HexDB / ADSBdb](https://hexdb.io/)**: Aircraft flight origin and destination route lookups.
-3. **[Open-Meteo](https://open-meteo.com/)**: Global weather forecasts and meteorological observations.
-4. **[WhereTheISS.at](https://wheretheiss.at/)**: Real-time ISS orbital coordinates.
-5. **[The Space Devs / Launch Library 2](https://thespacedevs.com/llapi)**: Upcoming rocket launches and orbital schedules.
-6. **[USGS Earthquake Hazards Program](https://earthquake.usgs.gov/)**: Real-time FDSNWS seismic event telemetry and magnitudes.
+2. **[Open-Meteo](https://open-meteo.com/)**: Global weather forecasts and meteorological observations.
+3. **[WhereTheISS.at](https://wheretheiss.at/)**: Real-time ISS orbital coordinates.
+4. **[The Space Devs / Launch Library 2](https://thespacedevs.com/llapi)**: Upcoming rocket launches and orbital schedules.
+5. **[USGS Earthquake Hazards Program](https://earthquake.usgs.gov/)**: Real-time FDSNWS seismic event telemetry and magnitudes.
 
 ---
 

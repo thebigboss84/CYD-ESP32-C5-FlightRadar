@@ -39,20 +39,10 @@ void FlightListView::drawRow(int flightIdx, int displayRow, bool isSelected) {
   gfx->setCursor(4, y + 6);
   gfx->print(f->callsign);
 
-  // 2. Route / Cities (X: 68..152)
+  // 2. Position age (X: 68..152)
   gfx->setCursor(68, y + 6);
-  if (strlen(f->origin_city) > 0 && strlen(f->dest_city) > 0) {
-    gfx->setTextColor(COL_WHITE);
-    char routeBuf[20];
-    snprintf(routeBuf, sizeof(routeBuf), "%.6s>%.6s", f->origin_city, f->dest_city);
-    gfx->print(routeBuf);
-  } else if (strlen(f->origin_code) > 0 && strlen(f->dest_code) > 0) {
-    gfx->setTextColor(COL_CYAN);
-    gfx->printf("%-3s > %-3s", f->origin_code, f->dest_code);
-  } else {
-    gfx->setTextColor(COL_DIM_GRAY);
-    gfx->print("--- > ---");
-  }
+  gfx->setTextColor(f->position_age_sec <= 30 ? COL_GREEN : COL_YELLOW);
+  gfx->printf("POS %2ds", f->position_age_sec);
 
   // 3. Altitude (X: 154..206)
   gfx->setCursor(154, y + 6);
@@ -87,11 +77,6 @@ void FlightListView::drawDetail(int index) {
   const FlightRecord *f = OpenSkyClient::getFlight(index);
   if (!f) return;
 
-  // Auto-fetch full route if not fetched yet
-  if (!f->route_fetched) {
-    OpenSkyClient::fetchRoute(index);
-  }
-
   int sheetY = CONTENT_Y + 16;
   int sheetH = CONTENT_H - 24;
 
@@ -113,40 +98,19 @@ void FlightListView::drawDetail(int index) {
   gfx->setCursor(230, sheetY + 6);
   gfx->printf("%.10s", f->country);
 
-  // Route Origin
   gfx->setCursor(10, sheetY + 26);
-  gfx->setTextColor(COL_GRAY);  gfx->print("FROM: ");
-  gfx->setTextColor(COL_WHITE);
-  if (strlen(f->origin_city) > 0) {
-    gfx->printf("%s (%s) - %.18s", f->origin_city, f->origin_code, f->origin_name);
-  } else if (strlen(f->origin_code) > 0) {
-    gfx->printf("Airport %s", f->origin_code);
-  } else {
-    gfx->print("Unknown Origin");
-  }
+  gfx->setTextColor(COL_GRAY);  gfx->print("ROUTE: ");
+  gfx->setTextColor(COL_DIM_GRAY);
+  gfx->print("not shown (callsign can be reused)");
 
-  // Route Destination
   gfx->setCursor(10, sheetY + 40);
-  gfx->setTextColor(COL_GRAY);  gfx->print("TO:   ");
-  gfx->setTextColor(COL_YELLOW);
-  if (strlen(f->dest_city) > 0) {
-    gfx->printf("%s (%s) - %.18s", f->dest_city, f->dest_code, f->dest_name);
-  } else if (strlen(f->dest_code) > 0) {
-    gfx->printf("Airport %s", f->dest_code);
-  } else {
-    gfx->print("Unknown Destination");
-  }
+  gfx->setTextColor(COL_GRAY);  gfx->print("POSITION AGE: ");
+  gfx->setTextColor(f->position_age_sec <= 30 ? COL_GREEN : COL_YELLOW);
+  gfx->printf("%d seconds", f->position_age_sec);
 
-  // Carrier & Aircraft
   gfx->setCursor(10, sheetY + 54);
-  gfx->setTextColor(COL_GRAY); gfx->print("AIRL: ");
-  gfx->setTextColor(COL_CYAN);
-  gfx->printf("%.18s", strlen(f->airline) > 0 ? f->airline : "Commercial / Private");
-  if (strlen(f->aircraft) > 0) {
-    gfx->setTextColor(COL_GRAY); gfx->print(" | TYPE: ");
-    gfx->setTextColor(COL_WHITE);
-    gfx->printf("%s", f->aircraft);
-  }
+  gfx->setTextColor(COL_GRAY); gfx->print("SOURCE: ");
+  gfx->setTextColor(COL_CYAN); gfx->print("OpenSky state vector");
 
   // Flight Dynamics Line 1: Alt & Speed
   gfx->setCursor(10, sheetY + 68);
@@ -188,7 +152,7 @@ void FlightListView::draw() {
   gfx->setTextSize(1);
   gfx->setTextColor(COL_CYAN);
   gfx->setCursor(4,   CONTENT_Y + 3); gfx->print("CALLSIGN");
-  gfx->setCursor(68,  CONTENT_Y + 3); gfx->print("ROUTE/CITY");
+  gfx->setCursor(68,  CONTENT_Y + 3); gfx->print("POS AGE");
   gfx->setCursor(154, CONTENT_Y + 3); gfx->print("ALTITUDE");
   gfx->setCursor(210, CONTENT_Y + 3); gfx->print("SPEED");
   gfx->setCursor(262, CONTENT_Y + 3); gfx->print("DIST");

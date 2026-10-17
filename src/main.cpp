@@ -32,7 +32,6 @@ static unsigned long lastSeismicFetch     = 0;
 static unsigned long lastClockTick        = 0;
 static unsigned long lastSweepTick        = 0;
 static unsigned long lastCountdownTick    = 0;
-static unsigned long lastExtrapolateTick  = 0;
 static unsigned long lastWifiRetry        = 0;
 static bool wifiWasConnected              = false;
 
@@ -87,7 +86,7 @@ static void redrawCurrentView() {
       WeatherView::draw(getActiveCityName());
       break;
     case MODE_ISS:
-      IssView::draw(getActiveCityName(), ConfigPortal::getRadius());
+      IssView::draw(getActiveCityName(), getActiveLat(), getActiveLon());
       break;
     case MODE_SPACEX:
       SpaceXView::draw();
@@ -343,7 +342,7 @@ void loop() {
       lastIssFetch = now;
       IssClient::fetch(getActiveLat(), getActiveLon());
     if (currentMode == MODE_ISS) {
-        IssView::draw(getActiveCityName(), ConfigPortal::getRadius());
+        IssView::draw(getActiveCityName(), getActiveLat(), getActiveLon());
       }
     }
 
@@ -372,12 +371,6 @@ void loop() {
       FlightRadarView::updateSweep(ConfigPortal::getRadius());
     }
 
-    // Aircraft dead-reckoning extrapolation (every EXTRAPOLATE_MS, e.g. 2000ms)
-    if (now - lastExtrapolateTick >= EXTRAPOLATE_MS) {
-      lastExtrapolateTick = now;
-      OpenSkyClient::extrapolatePositions(EXTRAPOLATE_MS / 1000.0f, getActiveLat(), getActiveLon());
-      FlightRadarView::draw(ConfigPortal::getRadius());
-    }
   } else if (currentMode == MODE_SPACEX) {
     if (now - lastCountdownTick >= 1000) {
       lastCountdownTick = now;

@@ -4,9 +4,11 @@
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
 #include <math.h>
+#include <time.h>
 
 FlightRecord OpenSkyClient::flights[MAX_TRACKED_FLIGHTS];
 int OpenSkyClient::flightCount = 0;
+unsigned long OpenSkyClient::lastSuccessfulFetchMs = 0;
 
 float OpenSkyClient::metersToFeet(float m) {
   return m * 3.28084f;
@@ -79,100 +81,9 @@ const FlightRecord *OpenSkyClient::getFlight(int index) {
   return nullptr;
 }
 
-void OpenSkyClient::fetchRoute(int index) {
-  if (index < 0 || index >= flightCount) return;
-  FlightRecord &f = flights[index];
-  if (f.route_fetched) return;
-  f.route_fetched = true;
-
-  if (strlen(f.callsign) < 3) return;
-
-  char url[128];
-  snprintf(url, sizeof(url), "https://api.adsbdb.com/v0/callsign/%s", f.callsign);
-
-  WiFiClientSecure client;
-  client.setInsecure();
-
-  HTTPClient http;
-  http.begin(client, url);
-  http.setTimeout(3500);
-
-  int code = http.GET();
-  if (code == HTTP_CODE_OK) {
-    String payload = http.getString();
-    JsonDocument doc;
-    DeserializationError err = deserializeJson(doc, payload);
-    if (!err) {
-      JsonObject route = doc["response"]["flightroute"];
-      if (!route.isNull()) {
-        const char *origCode = route["origin"]["iata_code"] | route["origin"]["icao_code"] | "";
-        const char *origCity = route["origin"]["municipality"] | "";
-        const char *origName = route["origin"]["name"] | "";
-
-        const char *destCode = route["destination"]["iata_code"] | route["destination"]["icao_code"] | "";
-        const char *destCity = route["destination"]["municipality"] | "";
-        const char *destName = route["destination"]["name"] | "";
-
-        const char *airl = route["airline"]["name"] | "";
-        const char *ac   = doc["response"]["aircraft"]["type"] | "";
-
-        strncpy(f.origin_code, origCode, sizeof(f.origin_code) - 1);
-        f.origin_code[sizeof(f.origin_code) - 1] = '\0';
-
-        strncpy(f.origin_city, origCity, sizeof(f.origin_city) - 1);
-        f.origin_city[sizeof(f.origin_city) - 1] = '\0';
-
-        strncpy(f.origin_name, origName, sizeof(f.origin_name) - 1);
-        f.origin_name[sizeof(f.origin_name) - 1] = '\0';
-
-        strncpy(f.dest_code, destCode, sizeof(f.dest_code) - 1);
-        f.dest_code[sizeof(f.dest_code) - 1] = '\0';
-
-        strncpy(f.dest_city, destCity, sizeof(f.dest_city) - 1);
-        f.dest_city[sizeof(f.dest_city) - 1] = '\0';
-
-        strncpy(f.dest_name, destName, sizeof(f.dest_name) - 1);
-        f.dest_name[sizeof(f.dest_name) - 1] = '\0';
-
-        strncpy(f.airline, airl, sizeof(f.airline) - 1);
-        f.airline[sizeof(f.airline) - 1] = '\0';
-
-        strncpy(f.aircraft, ac, sizeof(f.aircraft) - 1);
-        f.aircraft[sizeof(f.aircraft) - 1] = '\0';
-
-        Serial.printf("[ADSBdb] %s: %s (%s) -> %s (%s)\n",
-                      f.callsign, f.origin_city, f.origin_code, f.dest_city, f.dest_code);
-      }
-    }
-  }
-  http.end();
-}
-
-void OpenSkyClient::extrapolatePositions(float dtSeconds, float userLat, float userLon) {
-  if (flightCount == 0 || dtSeconds <= 0.0f) return;
-
-  for (int i = 0; i < flightCount; i++) {
-    FlightRecord &r = flights[i];
-    if (r.on_ground || r.vel_ms <= 1.0f) continue;
-
-    float distMeters = r.vel_ms * dtSeconds;
-    float trkRad = r.track * (float)M_PI / 180.0f;
-
-    // Delta latitude (1 deg lat ~ 111,139m)
-    float dLat = (distMeters * cosf(trkRad)) / 111139.0f;
-
-    // Delta longitude (1 deg lon ~ 111,139m * cos(lat))
-    float latRad = r.lat * (float)M_PI / 180.0f;
-    float cosLat = cosf(latRad);
-    if (fabsf(cosLat) < 0.01f) cosLat = 0.01f;
-    float dLon = (distMeters * sinf(trkRad)) / (111139.0f * cosLat);
-
-    r.lat += dLat;
-    r.lon += dLon;
-
-    r.dist_km = calcHaversine(userLat, userLon, r.lat, r.lon);
-    r.bearing = calcBearing(userLat, userLon, r.lat, r.lon);
-  }
+int OpenSkyClient::getDataAgeSeconds() {
+  if (lastSuccessfulFetchMs == 0) return -1;
+  return (int)((millis() - lastSuccessfulFetchMs) / 1000UL);
 }
 
 bool OpenSkyClient::fetch(float userLat, float userLon, float radiusKm) {
@@ -199,6 +110,8 @@ bool OpenSkyClient::fetch(float userLat, float userLon, float radiusKm) {
   if (httpCode != HTTP_CODE_OK) {
     Serial.printf("[OpenSky] HTTP error: %d\n", httpCode);
     http.end();
+    flightCount = 0;
+    lastSuccessfulFetchMs = 0;
     return false;
   }
 
@@ -210,6 +123,8 @@ bool OpenSkyClient::fetch(float userLat, float userLon, float radiusKm) {
 
   if (err) {
     Serial.printf("[OpenSky] JSON parse failed: %s\n", err.c_str());
+    flightCount = 0;
+    lastSuccessfulFetchMs = 0;
     return false;
   }
 
@@ -218,18 +133,33 @@ bool OpenSkyClient::fetch(float userLat, float userLon, float radiusKm) {
 
   if (states.isNull()) {
     Serial.println("[OpenSky] No aircraft returned");
+    lastSuccessfulFetchMs = millis();
     return true;
   }
+
+  time_t nowEpoch = time(nullptr);
+  bool hasValidClock = nowEpoch > 1700000000;
 
   for (JsonArray state : states) {
     if (state[5].isNull() || state[6].isNull()) continue;
 
     float lon = state[5].as<float>();
     float lat = state[6].as<float>();
+    int64_t positionEpoch = 0;
+    if (!state[3].isNull()) {
+      positionEpoch = state[3].as<int64_t>();
+    } else if (!state[4].isNull()) {
+      positionEpoch = state[4].as<int64_t>();
+    }
+    int positionAgeSec = 0;
+    if (hasValidClock && positionEpoch > 0) {
+      positionAgeSec = (int)((int64_t)nowEpoch - positionEpoch);
+      if (positionAgeSec < -15 || positionAgeSec > MAX_POSITION_AGE_SEC) continue;
+    }
     float dist = calcHaversine(userLat, userLon, lat, lon);
     if (dist > radiusKm) continue;
 
-    FlightRecord r;
+    FlightRecord r = {};
     const char *icao = state[0] | "UNK";
     strncpy(r.icao, icao, sizeof(r.icao) - 1);
     r.icao[sizeof(r.icao) - 1] = '\0';
@@ -253,6 +183,7 @@ bool OpenSkyClient::fetch(float userLat, float userLon, float radiusKm) {
     r.vertical_rate_ms = state[11].isNull() ? 0.0f : state[11].as<float>();
     r.dist_km   = dist;
     r.bearing   = calcBearing(userLat, userLon, lat, lon);
+    r.position_age_sec = positionAgeSec;
 
     // 1. Squawk parsing & Emergency Interception (7700/7600/7500)
     const char *sq = state[14] | "";
@@ -299,26 +230,12 @@ bool OpenSkyClient::fetch(float userLat, float userLon, float radiusKm) {
       r.is_helo_police = true;
     }
 
-    r.origin_code[0] = '\0';
-    r.origin_city[0] = '\0';
-    r.dest_code[0]   = '\0';
-    r.dest_city[0]   = '\0';
-    r.origin_name[0] = '\0';
-    r.dest_name[0]   = '\0';
-    r.aircraft[0]    = '\0';
-    r.airline[0]     = '\0';
-    r.route_fetched  = false;
-
     insertSorted(r);
   }
 
   Serial.printf("[OpenSky] Processed %d flights in range\n", flightCount);
 
-  // Auto-fetch routes for the closest 4 flights
-  int lookupLimit = min(flightCount, 4);
-  for (int i = 0; i < lookupLimit; i++) {
-    fetchRoute(i);
-  }
+  lastSuccessfulFetchMs = millis();
 
   return true;
 }

@@ -178,6 +178,12 @@ void FlightRadarView::draw(float defaultRadiusKm) {
     gfx->print("NONE");
   }
 
+  int feedAge = OpenSkyClient::getDataAgeSeconds();
+  gfx->setTextColor(feedAge >= 0 && feedAge <= 30 ? COL_GREEN : COL_YELLOW);
+  gfx->setCursor(SCREEN_W - 64, CONTENT_Y + 28);
+  if (feedAge >= 0) gfx->printf("FEED %ds", feedAge);
+  else gfx->print("FEED --");
+
   // Compact altitude legend keeps the radar edge clear for target labels.
   const int legendY = CONTENT_Y + CONTENT_H - 10;
   gfx->setTextColor(0x07FF); gfx->setCursor(6, legendY); gfx->print("HI");

@@ -5,5 +5,5 @@
 
 class IssView {
 public:
-  static void draw(const char *cityName, float radarRadiusKm = 100.0f);
+  static void draw(const char *cityName, float observerLat, float observerLon);
 };
