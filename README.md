@@ -6,6 +6,20 @@ Inspired by [Flight-CYD-ESP32-Radar](https://github.com/Coreymillia/Flight-CYD-E
 
 ---
 
+## v1.1.0 mobile preview
+
+For Launcher on a 16 MB CYD-C5, load the single application file `.pio/build/nm-cyd-c5/firmware.bin` after building. This preview keeps the GPS UART and display pins from [v1.0.0-US](https://github.com/H3llawts/CYD-ESP32-C5-FlightRadar/tree/v1.0.0-US).
+
+* **Tap a radar blip** to inspect the nearest visible target within 12 pixels. Tap the content area again to close. Selections follow the ICAO address when results change order.
+* **Aircraft details** include squawk, coordinates, the OpenSky aircraft category when available, and an operator hint for common callsign prefixes. A category such as Heavy does not identify the model. Codeshares and reused callsigns can make the operator hint inaccurate.
+* **Dotted trails** link up to four reported positions per airborne aircraft. The first segment appears after a second distinct report, normally about 90 seconds later. Gaps over 210 seconds reset a trail. A line between reports is approximate.
+* **Tap NORTH UP** in the lower right for GPS course-up. The compass, aircraft, trails and quake markers rotate together. The screen updates after a 5-degree course change. Below about 2.3 mph or after five seconds without fresh course data, `N / WAIT` means north is up until valid motion resumes. Tap again to lock north up. GPS course represents travel direction and cannot sense which way a stationary device points.
+* **CITY** shows speed, altitude, course, satellite count and HDOP. Select **GPS Live Fix** to center the feed on your location. Orientation and centering are independent.
+* **Night brightness** drops to about 35% PWM duty after civil twilight. The estimate uses synchronized UTC and GPS coordinates, falling back to the selected location. The backlight stays bright before time sync.
+* **Sweep** uses about 135 KiB of display buffer when PSRAM is available, keeping labels and trails visible. Without the buffer a moving dot follows the rim.
+
+The dashboard displays delayed public feeds. Do not rely on it for navigation or collision avoidance.
+
 ## U.S. units
 
 The display, setup portal and serial readings use statute miles, mph, feet, ft/min and °F. Radar presets are rounded to the nearest mile. Existing saved ranges, map geometry and alert boundaries retain their original precision.
@@ -183,6 +197,7 @@ To check the conversions on a computer with a C++ compiler, run the following fr
 
 ```bash
 c++ -std=c++11 -Iinclude tests/units.cpp -o /tmp/units && /tmp/units
+c++ -std=c++11 -Iinclude tests/mobile.cpp -o /tmp/mobile && /tmp/mobile
 ```
 
 > **ESP32-C5 Secondary Bootloader Offset**:

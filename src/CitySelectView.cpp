@@ -21,6 +21,13 @@ void CitySelectView::draw() {
   // Deep aerospace dark background
   gfx->fillRect(0, CONTENT_Y, SCREEN_W, CONTENT_H, COL_BG_DARK);
 
+  drawTelemetry();
+  drawCards();
+}
+
+void CitySelectView::drawTelemetry() {
+  Arduino_GFX *gfx = DisplayEngine::getGfx();
+  if (!gfx) return;
   // 1. Top Section: Active Airspace & GPS Telemetry Card (y: CONTENT_Y + 3 .. CONTENT_Y + 53)
   int topBoxY = CONTENT_Y + 3;
   int topBoxH = 50;
@@ -42,7 +49,7 @@ void CitySelectView::draw() {
   if (usingGps && GpsManager::hasFix()) {
     gfx->print("GPS Live");
   } else {
-    char nameBuf[16];
+    char nameBuf[15];
     strncpy(nameBuf, ConfigPortal::getCityName(), sizeof(nameBuf) - 1);
     nameBuf[sizeof(nameBuf) - 1] = '\0';
     gfx->print(nameBuf);
@@ -53,40 +60,33 @@ void CitySelectView::draw() {
   gfx->setCursor(10, topBoxY + 35);
   float curLat = (usingGps && GpsManager::hasFix()) ? GpsManager::getLat() : ConfigPortal::getLat();
   float curLon = (usingGps && GpsManager::hasFix()) ? GpsManager::getLon() : ConfigPortal::getLon();
-  gfx->printf("Lat:%.3f Lon:%.3f (%.0fmi)", curLat, curLon, Units::miles(ConfigPortal::getRadius()));
+  gfx->printf("%.3f %.3f  %.0fmi", curLat, curLon, Units::miles(ConfigPortal::getRadius()));
 
-  // Right side: GPS Telemetry
-  gfx->setTextSize(1);
-  gfx->setTextColor(0x8410);
   gfx->setCursor(188, topBoxY + 5);
-  gfx->print("GPS MODULE (P5):");
-
   if (GpsManager::hasFix()) {
-    gfx->setTextColor(0x07E0); // Bright Green
-    gfx->setCursor(188, topBoxY + 16);
-    gfx->printf("3D FIX (%dsat)", GpsManager::getSatellites());
-
+    float speed = Units::mphFromKmh(GpsManager::getSpeedKmh());
+    float course = GpsManager::getCourse();
+    float alt = Units::feet(GpsManager::getAltitudeM());
+    gfx->setTextColor(COL_GREEN);
+    gfx->printf("FIX %d SAT HDOP %.1f", GpsManager::getSatellites(), GpsManager::getHdop());
     gfx->setTextColor(COL_WHITE);
+    gfx->setCursor(188, topBoxY + 16);
+    if (isfinite(speed)) gfx->printf("SPEED  %.1f mph", speed);
+    else gfx->print("SPEED  --");
     gfx->setCursor(188, topBoxY + 26);
-    gfx->printf("HDOP: %.1f", GpsManager::getHdop());
-
-    gfx->setTextColor(COL_CYAN);
+    if (isfinite(alt)) gfx->printf("ALT    %.0f ft", alt);
+    else gfx->print("ALT    --");
     gfx->setCursor(188, topBoxY + 36);
-    gfx->printf("%.3f, %.3f", GpsManager::getLat(), GpsManager::getLon());
+    if (isfinite(course)) gfx->printf("COURSE %03d deg", (int)roundf(course) % 360);
+    else gfx->print("COURSE --");
   } else {
     gfx->setTextColor(COL_YELLOW);
-    gfx->setCursor(188, topBoxY + 16);
-    gfx->print("SEARCHING SATS...");
-
-    gfx->setTextColor(COL_GRAY);
-    gfx->setCursor(188, topBoxY + 26);
-    gfx->printf("Sats: %d (LP-UART)", GpsManager::getSatellites());
-
-    gfx->setTextColor(0x632C);
-    gfx->setCursor(188, topBoxY + 36);
-    gfx->print("Acquiring 3D fix");
+    gfx->printf("GPS SEARCH  %d SAT", GpsManager::getSatellites());
   }
+}
 
+void CitySelectView::drawCards() {
+  Arduino_GFX *gfx = DisplayEngine::getGfx();
   // 2. Section Header: Presets Selection
   gfx->setTextColor(COL_YELLOW);
   gfx->setTextSize(1);
@@ -114,11 +114,7 @@ void CitySelectView::draw() {
       // Slot 0: Live GPS
       isActive = usingGps;
       strncpy(title, "[GPS] Live Fix", sizeof(title));
-      if (GpsManager::hasFix()) {
-        snprintf(sub, sizeof(sub), "%.2f, %.2f (%dsat)", GpsManager::getLat(), GpsManager::getLon(), GpsManager::getSatellites());
-      } else {
-        strncpy(sub, "Search Satellites", sizeof(sub));
-      }
+      strcpy(sub, "Follow GPS position");
     } else if (slot == 1) {
       // Slot 1: Home / Custom
       isActive = (!usingGps && ConfigPortal::isCustomCity());

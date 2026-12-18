@@ -1,3 +1,4 @@
+#include "Mobile.h"
 #include "Units.h"
 #include <Arduino.h>
 #include <WiFi.h>
@@ -67,8 +68,23 @@ static const char *getActiveCityName() {
 
 static void updateClockString() {
   struct tm timeinfo;
-  if (getLocalTime(&timeinfo)) {
+  if (getLocalTime(&timeinfo, 0)) {
     strftime(timeString, sizeof(timeString), "%I:%M:%S %p", &timeinfo);
+  }
+}
+
+static void updateBacklight() {
+  time_t now = time(nullptr);
+  if (now < 1700000000) return;
+  struct tm utc;
+  gmtime_r(&now, &utc);
+  float lat = GpsManager::hasFix() ? GpsManager::getLat() : ConfigPortal::getLat();
+  float lon = GpsManager::hasFix() ? GpsManager::getLon() : ConfigPortal::getLon();
+  bool night = Mobile::night(utc.tm_yday + 1, utc.tm_hour + utc.tm_min / 60.0f, lat, lon);
+  static bool dimmed = false;
+  if (night != dimmed) {
+    DisplayEngine::setBrightness(night ? 90 : 255);
+    dimmed = night;
   }
 }
 
@@ -242,6 +258,7 @@ void loop() {
       Serial.println("[Button] BOOT button pressed - cycling display mode...");
       currentMode = (AppMode)((currentMode + 1) % MODE_COUNT);
       FlightListView::clearDetail();
+      FlightRadarView::clearDetail();
       redrawCurrentView();
       while (digitalRead(BOARD_BOOT_PIN) == LOW) delay(20);
     }
@@ -275,6 +292,7 @@ void loop() {
         if (currentMode != (AppMode)tabIdx) {
           currentMode = (AppMode)tabIdx;
           FlightListView::clearDetail();
+          FlightRadarView::clearDetail();
           redrawCurrentView();
         }
       }
@@ -365,7 +383,7 @@ void loop() {
   }
 
   // 5. Radar Display Animations & Dead Reckoning
-  if (currentMode == MODE_RADAR) {
+  if (!launchNoticeVisible && currentMode == MODE_RADAR) {
     // Paced tactical sweep beam animation (every SWEEP_ANIM_MS, e.g. 80ms)
     if (now - lastSweepTick >= SWEEP_ANIM_MS) {
       lastSweepTick = now;
@@ -382,6 +400,8 @@ void loop() {
   // 6. Clock Update
   if (now - lastClockTick >= CLOCK_REFRESH_MS) {
     lastClockTick = now;
+    updateBacklight();
+    if (!launchNoticeVisible && currentMode == MODE_CITY) CitySelectView::drawTelemetry();
     updateClockString();
     DisplayEngine::drawHeader(getActiveCityName(), timeString, OpenSkyClient::getCount(), WiFi.isConnected());
   }

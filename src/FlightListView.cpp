@@ -1,15 +1,18 @@
+#include "Mobile.h"
 #include "Units.h"
 #include "FlightListView.h"
 #include "DisplayEngine.h"
 #include "OpenSkyClient.h"
 
 int FlightListView::selectedFlightIdx = -1;
+static char detailId[8] = {};
 int FlightListView::currentPage = 0;
 
 static const int ROWS_PER_PAGE = 6;
 static const int ROW_H = 22;
 
 void FlightListView::clearDetail() {
+  detailId[0] = 0;
   selectedFlightIdx = -1;
 }
 
@@ -96,18 +99,20 @@ void FlightListView::drawDetail(int index) {
   gfx->printf("%.10s", f->country);
 
   gfx->setCursor(10, sheetY + 26);
-  gfx->setTextColor(COL_GRAY);  gfx->print("ROUTE: ");
-  gfx->setTextColor(COL_DIM_GRAY);
-  gfx->print("not shown (callsign can be reused)");
+  gfx->setTextColor(COL_GRAY); gfx->print("OPERATOR: ");
+  gfx->setTextColor(COL_CYAN);
+  if (f->airline[0]) gfx->printf("%s (callsign hint)", f->airline);
+  else gfx->print("Unknown");
 
   gfx->setCursor(10, sheetY + 40);
   gfx->setTextColor(COL_GRAY);  gfx->print("POSITION AGE: ");
-  gfx->setTextColor(f->position_age_sec <= 30 ? COL_GREEN : COL_YELLOW);
-  gfx->printf("%d seconds", f->position_age_sec);
+  int age = f->position_age_sec + OpenSkyClient::getDataAgeSeconds();
+  gfx->setTextColor(age <= 30 ? COL_GREEN : COL_YELLOW);
+  gfx->printf("%d seconds at open", age);
 
   gfx->setCursor(10, sheetY + 54);
   gfx->setTextColor(COL_GRAY); gfx->print("SOURCE: ");
-  gfx->setTextColor(COL_CYAN); gfx->print("OpenSky state vector");
+  gfx->setTextColor(COL_CYAN); gfx->printf("OpenSky   CLASS: %s", Mobile::categoryName(f->category));
 
   // Flight Dynamics Line 1: Alt & Speed
   gfx->setCursor(10, sheetY + 68);
@@ -137,6 +142,11 @@ void FlightListView::drawDetail(int index) {
   gfx->setTextColor(COL_WHITE);
   gfx->printf("%.0f deg", f->track);
 
+  gfx->setCursor(10, sheetY + 110);
+  gfx->setTextColor(f->is_emergency ? COL_RED : COL_WHITE);
+  gfx->printf("SQUAWK: %s   LAT %.3f  LON %.3f",
+              f->squawk[0] ? f->squawk : "----", f->lat, f->lon);
+
   // Close prompt
   gfx->setTextColor(COL_GRAY);
   gfx->setCursor(SCREEN_W - 100, sheetY + sheetH - 12);
@@ -162,6 +172,16 @@ void FlightListView::draw() {
   gfx->setCursor(262, CONTENT_Y + 3); gfx->print("DIST");
 
   int totalFlights = OpenSkyClient::getCount();
+  if (detailId[0]) {
+    selectedFlightIdx = -1;
+    for (int i = 0; i < totalFlights; ++i) {
+      if (!strcmp(detailId, OpenSkyClient::getFlight(i)->icao)) {
+        selectedFlightIdx = i;
+        break;
+      }
+    }
+    if (selectedFlightIdx < 0) clearDetail();
+  }
   if (totalFlights == 0) {
     gfx->setTextColor(COL_GRAY);
     gfx->setCursor(80, CONTENT_Y + 80);
@@ -254,7 +274,7 @@ void FlightListView::handleTouch(int tx, int ty) {
     int row = relY / ROW_H;
     int flightIdx = (currentPage * ROWS_PER_PAGE) + row;
     if (flightIdx < totalFlights) {
-      selectedFlightIdx = flightIdx;
+      snprintf(detailId, sizeof(detailId), "%s", OpenSkyClient::getFlight(flightIdx)->icao);
       draw();
     }
   }

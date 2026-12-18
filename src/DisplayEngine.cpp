@@ -83,11 +83,17 @@ Arduino_GFX *DisplayEngine::getGfx() {
 }
 
 bool DisplayEngine::readTouch(int &touchX, int &touchY) {
-  if (!ts.touched()) return false;
+  static bool held = false;
+  if (!ts.touched()) {
+    held = false;
+    return false;
+  }
+  if (held) return false;
 
   unsigned long now = millis();
   if (now - lastTouchMs < TOUCH_DEBOUNCE_MS) return false;
 
+  held = true;
   TS_Point p = ts.getPoint();
   lastTouchMs = now;
 
