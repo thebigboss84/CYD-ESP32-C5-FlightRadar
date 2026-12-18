@@ -134,7 +134,7 @@ struct FlightRecord {
   char  dest_city[20];    // e.g. "Guadalajara"
   char  origin_name[36];  // e.g. "Fresno Yosemite"
   char  dest_name[36];    // e.g. "Guadalajara Int'l"
-  char  aircraft[8];      // e.g. "A320"
+  uint8_t category;       // OpenSky extended ADS-B category
   char  airline[24];      // e.g. "Volaris"
   char  squawk[6];        // e.g. "7700", "1200"
   bool  is_emergency;     // true if 7700, 7600, 7500
@@ -143,6 +143,10 @@ struct FlightRecord {
   bool  is_helo_police;   // true if police, fire, medical, rotorcraft
   float vertical_rate_ms; // m/s (+ climb, - descent)
   int   position_age_sec;
+  uint32_t positionEpoch;
+  struct TrailPoint { float distanceKm, bearing; };
+  TrailPoint trail[3];
+  int trailCount;
 };
 
 struct WeatherRecord {

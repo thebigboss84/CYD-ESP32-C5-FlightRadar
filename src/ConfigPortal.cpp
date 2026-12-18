@@ -1,3 +1,4 @@
+#include "Units.h"
 #include "ConfigPortal.h"
 #include "DisplayEngine.h"
 #include <WiFi.h>
@@ -103,8 +104,8 @@ void ConfigPortal::loadSettings() {
   }
 
   configured = (strlen(ssid) > 0);
-  Serial.printf("[Config] Loaded: WiFi='%s', City='%s' (%.4f, %.4f), Custom=%d, Home='%s', Radius=%.0fkm\n",
-                ssid, cityName, lat, lon, usingCustom, customCityName, radiusKm);
+  Serial.printf("[Config] Loaded: WiFi='%s', City='%s' (%.4f, %.4f), Custom=%d, Home='%s', Radius=%.0fmi\n",
+                ssid, cityName, lat, lon, usingCustom, customCityName, Units::miles(radiusKm));
 }
 
 void ConfigPortal::saveSettings(const char *s, const char *p, const char *c, const char *tz, float la, float lo, float rad, bool isCustom) {
@@ -291,12 +292,12 @@ static void handlePortalRoot() {
     "<option value='GST-4'>Gulf Standard Time</option>"
     "</select>"
     "</div>"
-    "<label>Radar Scan Radius (km):</label>"
+    "<label>Radar Scan Radius (approx. miles):</label>"
     "<select name='radius'>"
-    "<option value='50'"  + String((defRad == 50)  ? " selected" : "") + ">50 km (Local Airspace)</option>"
-    "<option value='100'" + String((defRad == 100) ? " selected" : "") + ">100 km (Metro / Regional)</option>"
-    "<option value='150'" + String((defRad == 150) ? " selected" : "") + ">150 km (Standard Range)</option>"
-    "<option value='250'" + String((defRad == 250) ? " selected" : "") + ">250 km (Long Range)</option>"
+    "<option value='50'"  + String((defRad == 50)  ? " selected" : "") + ">31 mi (Local Airspace)</option>"
+    "<option value='100'" + String((defRad == 100) ? " selected" : "") + ">62 mi (Metro / Regional)</option>"
+    "<option value='150'" + String((defRad == 150) ? " selected" : "") + ">93 mi (Standard Range)</option>"
+    "<option value='250'" + String((defRad == 250) ? " selected" : "") + ">155 mi (Long Range)</option>"
     "</select>"
     "<button class='btn' type='submit'>Save & Launch Instrument</button>"
     "</form></body></html>";
@@ -312,6 +313,11 @@ static void handlePortalSave() {
   float  lat = webServer->arg("lat").toFloat();
   float  lon = webServer->arg("lon").toFloat();
   float  rad = webServer->arg("radius").toFloat();
+
+  if (rad != 50 && rad != 100 && rad != 150 && rad != 250) {
+    webServer->send(400, "text/plain", "Select a valid radar range.");
+    return;
+  }
 
   c.trim();
   bool isCustom = true;

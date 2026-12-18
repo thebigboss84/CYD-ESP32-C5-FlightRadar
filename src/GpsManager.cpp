@@ -7,6 +7,8 @@ float GpsManager::lastReportedLat = 0.0f;
 float GpsManager::lastReportedLon = 0.0f;
 bool  GpsManager::hasReportedOnce = false;
 
+static float course = NAN;
+static unsigned long motionMs, altitudeMs;
 static HardwareSerial gpsSerial(1);
 static char nmeaBuf[128];
 static int  nmeaIdx = 0;
@@ -91,18 +93,26 @@ void GpsManager::parseNmeaSentence(const char *sentence) {
 
   // 1. $GPRMC / $GNRMC (Recommended Minimum Navigation Information)
   if (strstr(type, "RMC")) {
+    course = NAN;
+    data.speed_kmh = NAN;
     // tokens[2]: status 'A' (valid) or 'V' (void)
     if (tokenCount > 7 && tokens[2][0] == 'A') {
       char dirLat = tokens[4][0];
       char dirLon = tokens[6][0];
       float lat = parseNmeaCoord(tokens[3], dirLat);
       float lon = parseNmeaCoord(tokens[5], dirLon);
-      float spdKnots = (tokenCount > 7 && strlen(tokens[7]) > 0) ? atof(tokens[7]) : 0.0f;
+      float spdKnots = (tokenCount > 7 && strlen(tokens[7]) > 0) ? atof(tokens[7]) : NAN;
 
       if (lat != 0.0f && lon != 0.0f) {
         data.lat = lat;
         data.lon = lon;
         data.speed_kmh = spdKnots * 1.852f;
+        motionMs = millis();
+        if (tokenCount > 8 && tokens[8][0] && spdKnots >= 2.0f) {
+          char *end;
+          float value = strtof(tokens[8], &end);
+          if (!*end && value >= 0 && value < 360) course = value;
+        }
         data.has_fix = true;
         data.last_fix_ms = millis();
       }
@@ -125,7 +135,8 @@ void GpsManager::parseNmeaSentence(const char *sentence) {
         data.lon = lon;
         data.satellites = sats;
         data.hdop = hdop;
-        data.alt_m = alt;
+        data.alt_m = tokens[9][0] ? alt : NAN;
+        altitudeMs = millis();
         data.has_fix = true;
         data.last_fix_ms = millis();
       }
@@ -148,7 +159,7 @@ float GpsManager::getLon() {
 }
 
 float GpsManager::getAltitudeM() {
-  return data.alt_m;
+  return hasFix() && altitudeMs && millis() - altitudeMs < 10000 ? data.alt_m : NAN;
 }
 
 int GpsManager::getSatellites() {
@@ -156,7 +167,11 @@ int GpsManager::getSatellites() {
 }
 
 float GpsManager::getSpeedKmh() {
-  return data.speed_kmh;
+  return hasFix() && motionMs && millis() - motionMs < 5000 ? data.speed_kmh : NAN;
+}
+
+float GpsManager::getCourse() {
+  return isfinite(getSpeedKmh()) ? course : NAN;
 }
 
 float GpsManager::getHdop() {

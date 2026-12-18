@@ -1,3 +1,4 @@
+#include "Units.h"
 #include "IssView.h"
 #include "DisplayEngine.h"
 #include "IssClient.h"
@@ -118,12 +119,12 @@ void IssView::draw(const char *cityName, float observerLat, float observerLon) {
   gfx->setCursor(10, boxY + 32);
   gfx->setTextColor(COL_GRAY); gfx->print("ALTITUDE:  ");
   gfx->setTextColor(COL_CYAN);
-  gfx->printf("%.1f km", iss.alt_km);
+  gfx->printf("%.1f mi", Units::miles(iss.alt_km));
 
   gfx->setCursor(10, boxY + 48);
   gfx->setTextColor(COL_GRAY); gfx->print("VELOCITY:  ");
   gfx->setTextColor(COL_YELLOW);
-  gfx->printf("%.0f km/h", iss.velocity_kmh);
+  gfx->printf("%.0f mph", Units::mphFromKmh(iss.velocity_kmh));
 
   gfx->setCursor(10, boxY + 64);
   gfx->setTextColor(COL_GRAY); gfx->print("SUNLIGHT:  ");
@@ -137,7 +138,7 @@ void IssView::draw(const char *cityName, float observerLat, float observerLon) {
 
   gfx->setCursor(10, boxY + 104);
   gfx->setTextColor(COL_WHITE);
-  gfx->printf("RANGE: %.0f km", iss.dist_km);
+  gfx->printf("RANGE: %.0f mi", Units::miles(iss.dist_km));
 
   gfx->setCursor(10, boxY + 120);
   gfx->printf("BEARING: %.0f deg %s", iss.bearing, OpenSkyClient::getCompassDir(iss.bearing));

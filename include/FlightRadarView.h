@@ -10,6 +10,7 @@ public:
   static bool handleTouch(int tx, int ty);
   static bool checkSeismicBannerTouch(int tx, int ty);
 
+  static void clearDetail();
   static void cycleZoom();
   static void cycleFilter();
   static float getZoomRadius();

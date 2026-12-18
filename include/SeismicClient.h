@@ -9,7 +9,7 @@ class SeismicClient {
 public:
   static bool fetch(float userLat, float userLon);
   static bool hasActiveAlert();
-  static const SeismicRecord &getLatest();
+  static const SeismicRecord &getFeatured();
   static int getCount();
   static const SeismicRecord *getRecord(int index);
 

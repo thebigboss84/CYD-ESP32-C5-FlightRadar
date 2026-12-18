@@ -6,16 +6,31 @@ Inspired by [Flight-CYD-ESP32-Radar](https://github.com/Coreymillia/Flight-CYD-E
 
 ---
 
+## v1.1.0 mobile preview
+
+For Launcher on a 16 MB CYD-C5, load the single application file `.pio/build/nm-cyd-c5/firmware.bin` after building. This preview keeps the GPS UART and display pins from [v1.0.0-US](https://github.com/H3llawts/CYD-ESP32-C5-FlightRadar/tree/v1.0.0-US).
+
+* **Tap a radar blip** to inspect the nearest visible target within 12 pixels. Tap the content area again to close. Selections follow the ICAO address when results change order.
+* **Aircraft details** include squawk, coordinates, the OpenSky aircraft category when available, and an operator hint for common callsign prefixes. A category such as Heavy does not identify the model. Codeshares and reused callsigns can make the operator hint inaccurate.
+* **Dotted trails** link up to four reported positions per airborne aircraft. The first segment appears after a second distinct report, normally about 90 seconds later. Gaps over 210 seconds reset a trail. A line between reports is approximate.
+* **Tap NORTH UP** in the lower right for GPS course-up. The compass, aircraft, trails and quake markers rotate together. The screen updates after a 5-degree course change. Below about 2.3 mph or after five seconds without fresh course data, `N / WAIT` means north is up until valid motion resumes. Tap again to lock north up. GPS course represents travel direction and cannot sense which way a stationary device points.
+* **CITY** shows speed, altitude, course, satellite count and HDOP. Select **GPS Live Fix** to center the feed on your location. Orientation and centering are independent.
+* **Night brightness** drops to about 35% PWM duty after civil twilight. The estimate uses synchronized UTC and GPS coordinates, falling back to the selected location. The backlight stays bright before time sync.
+* **Sweep** uses about 135 KiB of display buffer when PSRAM is available, keeping labels and trails visible. Without the buffer a moving dot follows the rim.
+
+The dashboard displays delayed public feeds. Do not rely on it for navigation or collision avoidance.
+
+## U.S. units
+
+The display, setup portal and serial readings use statute miles, mph, feet, ft/min and °F. Radar presets are rounded to the nearest mile. Existing saved ranges, map geometry and alert boundaries retain their original precision.
+
 ## Features
 
 ### 1. Tactical Flight Radar
-* **Live ADS-B Airspace Tracking**: Fetches recent OpenSky flight vectors within a customizable radius (e.g. 25 km - 150 km) around your coordinates. Positions older than 90 seconds are excluded and the radar shows the feed age.
-* **Interactive Touch Radar Zoom**: Tap the top-left **`RNG`** card to instantly cycle through tactical zoom ranges:
-  * **25 km**: Airport terminal approach & final glide path
-  * **50 km**: Metro regional airspace
-  * **100 km**: Extended regional airspace
-  * **150 km**: Enroute high-altitude cruise corridor
-* **Tactical Traffic Filters**: Tap the **`FLT`** card to toggle traffic filters:
+* **Live ADS-B tracking** uses OpenSky positions up to 90 seconds old. Choose a scan radius of approximately 31, 62, 93 (default) or 155 miles during setup.
+* **CLOSEST** shows the nearest aircraft matching the current zoom and traffic filter. The feed timer tracks time since the last successful update. A failed request shows `FEED UNAVAILABLE`.
+* **Tap RANGE** to cycle through 16, 31, 62, 93 and 155 miles up to your configured scan radius. The inner ring marks half the displayed range.
+* **Tactical Traffic Filters**: Tap the **`FILTER`** card to toggle traffic filters:
   * **ALL**: Complete commercial and civil airspace
   * **MILITARY**: Heavy transports (C-17, C-130, KC-135, KC-46), fighters, and USAF/USN/DoD callsigns
   * **POLICE / HELO**: Local law enforcement (LAPD, LASD, CHP), medical helicopters, CalFire, and rotorcraft
@@ -38,17 +53,17 @@ Inspired by [Flight-CYD-ESP32-Radar](https://github.com/Coreymillia/Flight-CYD-E
 ### 2. WS2812 RGB LED Aerospace Beacon (GPIO 27)
 Multi-state priority-driven hardware indicator using the onboard WS2812 RGB LED:
 * **Priority 1 (Emergency Red Strobe @ 10 Hz)**: Active in-flight emergency squawk (`7700`, `7600`, `7500`).
-* **Priority 2 (Pulsing Warning Red @ 2 Hz)**: Active Seismic Earthquake Alert ($M \ge 4.0$ within 200 km of current GPS/city coordinates, < 90 min).
+* **Priority 2 (Pulsing Warning Red @ 2 Hz)**: Active Seismic Earthquake Alert ($M \ge 4.0$ within about 124 mi of current GPS/city coordinates, < 90 min).
 * **Priority 3 (Rapid Amber Strobe @ 4 Hz)**: Active SpaceX liftoff visible in sky (T-0 to T+10m).
 * **Priority 4 (Pulsing Amber Breath)**: SpaceX launch countdown (T-15m to T-0).
-* **Priority 5 (Interstellar Purple Breath)**: ISS visible overhead pass (< 800 km in daylight).
-* **Priority 6 (Double White Wingtip Strobe)**: Aircraft passing directly overhead (< 6 km, 2.2s period).
+* **Priority 5 (Interstellar Purple Breath)**: ISS visible overhead pass (< 497 mi in daylight).
+* **Priority 6 (Double White Wingtip Strobe)**: Aircraft passing directly overhead (< 3.7 mi, 2.2s period).
 * **Standby**: Ambient dim tactical breathing glow.
 
 ### 3. Flight Directory & Route Inspector
 * **Scrollable Flight Roster**: View all aircraft in range sorted by proximity, displaying Callsign, ICAO hex, Altitude, Ground Speed, Distance, Bearing, and transponder squawk.
 * **Position Freshness**: The flight list shows each aircraft position age and omits unverified origin/destination routes, because a callsign alone is not a unique flight identifier.
-* **Interactive Touch Selection**: Tap any flight in the list to reveal full route cards and climb/descent vertical speed rates.
+* **Interactive Touch Selection**: Tap any flight in the list to reveal position age, heading and vertical speed in ft/min when available.
 
 ### 4. Live Local Weather & 4-Day Forecast
 * Powered by Open-Meteo (100% free, no API key required).
@@ -57,14 +72,14 @@ Multi-state priority-driven hardware indicator using the onboard WS2812 RGB LED:
 
 ### 5. ISS Orbit Tracker & "Look Up Now!" Guide
 * Real-time orbital coordinates updated via `wheretheiss.at`.
-* Displays latitude, longitude, altitude (~420 km), velocity (~27,600 km/h), and distance.
+* Displays latitude, longitude, altitude (~261 mi), velocity (~17,150 mph), and distance.
 * **Live Horizon Elevation & Sightline**: Calculates real-time elevation angle above the horizon. Displays a prominent **"LOOK UP! ISS VISIBLE AT XXX deg (Elev +XX deg)"** banner whenever the station is above the horizon in sunlight.
 * **Earth View**: A globe view shows the active GPS fix or selected city and the ISS ground position using its live latitude and longitude.
 
 ### 6. SpaceX Launch Telemetry & Sky Sightlines
 * Live countdown timer and mission telemetry for upcoming SpaceX launches (Falcon 9, Falcon Heavy, Starship) via Launch Library 2.
 * **Visible Sky Tracker**: Computes distance, compass bearing, and line-of-sight from user coordinates to Vandenberg SFB (SLC-4E) and Cape Canaveral.
-* Prominently flags **"LOOK OUTSIDE NOW! 281 km WNW - VISIBLE IN SKY!"** when a launch occurs within visual range.
+* Prominently flags **"LOOK OUTSIDE! 175mi WNW - VISIBLE IN SKY!"** when a launch occurs within visual range.
 
 ### 7. Hardware GPS Module Integration
 * Connect an external **GY-GPS6MV2 (u-blox NEO-6M)** to the NM-CYD-C5 LP-UART header:
@@ -80,14 +95,14 @@ Multi-state priority-driven hardware indicator using the onboard WS2812 RGB LED:
 
 ---
 
-## Hardware: RockBase NM-CYD-C5 Pinout
+## Hardware: RockBase NM-CYD-C5 firmware pin assignments
 
 | Function | Pin | Notes |
 | :--- | :--- | :--- |
-| **TFT CS** | `GPIO 3` | Display SPI Chip Select |
-| **TFT DC / RS** | `GPIO 4` | Display Data/Command (TFT) |
-| **TFT RST** | `GPIO 5` | Display Reset (TFT) |
-| **TFT Backlight** | `GPIO 8` | Active HIGH (PWM capable) |
+| **TFT CS** | `GPIO 23` | Display SPI Chip Select |
+| **TFT DC / RS** | `GPIO 24` | Display Data/Command (TFT) |
+| **TFT RST** | Board reset | `TFT_RST = -1` |
+| **TFT Backlight** | `GPIO 25` | Active HIGH (PWM capable) |
 | **SPI MOSI** | `GPIO 7` | Shared between Display & Touch |
 | **SPI SCK** | `GPIO 6` | Shared between Display & Touch |
 | **SPI MISO** | `GPIO 2` | Shared with Touch |
@@ -119,11 +134,11 @@ Multi-state priority-driven hardware indicator using the onboard WS2812 RGB LED:
 
 ### 10. 3D Printable Tactical Desktop Enclosure
 * **Turnkey 3D Printing Files in [`/enclosure`](enclosure/)**:
-  * **Style A (Rear GPS Backpack - Recommended)**:
-    * **`AeroRadar_Front_Bezel.stl`**: Standard front faceplate ($93\times 57\text{ mm}$) with recessed LCD window, 45° touch-swipe chamfer, WS2812 LED indicator aperture, and M3 counterbored screw recesses.
-    * **`AeroRadar_Rear_Enclosure.stl`**: Main chassis featuring internal PCB standoffs, an integrated **dual-bay rear backpack ($64\times 44\times 14\text{ mm}$)** housing both the **GY-GPS6MV2 receiver board** and the **ceramic patch antenna** facing skyward, USB-C cutout, and cooling vents.
+  * **Style A (Flat bottom)**:
+    * **`AeroRadar_Front_Bezel.stl`**: Standard front faceplate (3.70 × 2.68 in) with recessed LCD window, 45° touch-swipe chamfer, WS2812 LED indicator aperture, and M3 counterbored screw recesses.
+    * **`AeroRadar_Rear_Enclosure.stl`**: Flat-bottom shell (3.70 × 2.68 × 0.98 in) with PCB standoffs and space below the board for the GPS receiver and patch antenna.
   * **Style B (Tactical Cockpit Top Radome)**:
-    * **`AeroRadar_Front_Bezel_TopPod.stl`**: Expanded front faceplate ($93\times 82\text{ mm}$) with an integrated cockpit sun-visor brow.
+    * **`AeroRadar_Front_Bezel_TopPod.stl`**: Expanded front faceplate (3.70 × 3.66 in) with an integrated cockpit sun-visor brow.
     * **`AeroRadar_Rear_Enclosure_TopPod.stl`**: Monolithic chassis featuring an apex skyward antenna radome and vertical receiver board bay.
   * **Universal Stand & CAD**:
     * **`AeroRadar_Desk_Stand_25deg.stl`**: Universal 25° viewing angle desk cradle with rear USB-C cable management tunnel and backpack clearance recess.
@@ -132,14 +147,14 @@ Multi-state priority-driven hardware indicator using the onboard WS2812 RGB LED:
 * See the comprehensive [**3D Printing & Assembly Guide**](enclosure/3D_PRINTING_GUIDE.md) for recommended slicer settings, orientation, hardware BOM, and step-by-step wiring instructions.
 
 ### 11. USGS Real-Time Seismic Observatory & Earthquake Warning System
-* **Live USGS FDSNWS GeoJSON Feeds**: Queries the United States Geological Survey real-time earthquake database within a **200 km radius** of your active GPS location or selected city.
-* **Earthquake Early Warning Trigger**: Flags an active emergency alert if a tremor meets:
+* **Live USGS FDSNWS GeoJSON Feeds**: Queries the United States Geological Survey real-time earthquake database within **about 124 miles** of your active GPS location or selected city.
+* **Recent earthquake alert**: Flags an active emergency alert if a tremor meets:
   * **Magnitude $M \ge 4.0$**.
-  * **Proximity $\le 200\text{ km}$** from current GPS/city coordinates.
+  * **Proximity within about 124 miles** from current GPS/city coordinates.
   * **Elapsed Time $\le 90\text{ minutes}$** since origin time.
 * **Visual & Hardware Alarm**:
   * **WS2812 LED Beacon (GPIO 27)**: Pulses high-intensity **Warning Red @ 2 Hz** (650 ms period) at 100% duty brightness.
-  * **Radar Scope Alert Banner**: Renders `! SEISMIC M{mag}: {place} ({dist}km, {depth}km) [TAP]` directly atop the radar view.
+  * **Radar Scope Alert Banner**: Renders `! M{mag} {place} {dist}mi {age}min [TAP]` directly atop the radar view.
   * **Shockwave Ripple Rings**: Renders expanding epicenter concentric wave rings on the flight radar screen if within current scope radius.
   * **Flashing Footer Tab**: The bottom navigation tab **`QUAKE`** flashes vibrant red while an alert is active.
 
@@ -150,7 +165,7 @@ Multi-state priority-driven hardware indicator using the onboard WS2812 RGB LED:
 * At T-15 minutes, a full launch notice screen shows the live countdown, mission, vehicle, and launch site. Tap **CLOSE** to dismiss it, or it closes automatically at liftoff.
 * **Dedicated Seismology View (`QUAKE` tab)**:
   * **Richter Magnitude Badge**: Dynamic severity color coding (Green for $M < 2.5$, Amber for $2.5 \le M < 4.0$, Red for $M \ge 4.0$).
-  * **Epicenter Telemetry**: Precise geographic place name, distance in km, compass bearing, focal depth, elapsed age in minutes, and P-wave / S-wave propagation status.
+  * **Epicenter Telemetry**: Precise geographic place name, distance in miles, compass bearing, focal depth, elapsed age in minutes, and typical P-wave and S-wave speeds in miles per second.
   * **Simulated Seismogram Z-Trace**: Live mathematical waveform visualizer simulating primary P-wave arrival, secondary S-wave packet, and surface coda oscillations scaled proportionally to the tremor magnitude.
   * **Regional Tremor Roster**: Scrollable index of the top 5 most recent regional events. Tapping anywhere forces an instant USGS refresh.
 
@@ -166,14 +181,23 @@ Multi-state priority-driven hardware indicator using the onboard WS2812 RGB LED:
 
 ```bash
 # Clone the repository
-git clone https://github.com/thebigboss84/CYD-ESP32-C5-FlightRadar.git
+git clone https://github.com/H3llawts/CYD-ESP32-C5-FlightRadar.git
 cd CYD-ESP32-C5-FlightRadar
 
 # Build firmware
 pio run
 
-# Flash to device (or use esptool script)
-pio run -t upload --upload-port COM6
+# Upload over USB
+pio run -t upload
+```
+
+When several devices are connected, specify the port with `pio run -t upload --upload-port COM6`, replacing `COM6` with your board’s port. Use `pio device monitor` for the 115200 baud serial output.
+
+To check the conversions on a computer with a C++ compiler, run the following from the project root.
+
+```bash
+c++ -std=c++11 -Iinclude tests/units.cpp -o /tmp/units && /tmp/units
+c++ -std=c++11 -Iinclude tests/mobile.cpp -o /tmp/mobile && /tmp/mobile
 ```
 
 > **ESP32-C5 Secondary Bootloader Offset**:

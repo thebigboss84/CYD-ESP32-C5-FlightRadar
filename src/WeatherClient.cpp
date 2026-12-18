@@ -1,3 +1,4 @@
+#include "Units.h"
 #include "WeatherClient.h"
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
@@ -96,7 +97,7 @@ bool WeatherClient::fetch(float lat, float lon) {
   }
 
   weather.valid = true;
-  Serial.printf("[Weather] Updated: %.1fC, Code: %d, Hum: %d%%\n",
-                weather.temp_c, weather.weather_code, weather.humidity);
+  Serial.printf("[Weather] Updated: %.1fF, Code: %d, Hum: %d%%\n",
+                Units::fahrenheit(weather.temp_c), weather.weather_code, weather.humidity);
   return true;
 }

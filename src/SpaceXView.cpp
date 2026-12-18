@@ -1,3 +1,4 @@
+#include "Units.h"
 #include "SpaceXView.h"
 #include "DisplayEngine.h"
 #include "SpaceXClient.h"
@@ -77,16 +78,16 @@ void SpaceXView::draw() {
       gfx->drawRoundRect(8, visY, SCREEN_W - 16, 16, 3, 0x07E0);
       gfx->setTextColor(0xFFFF);
       gfx->setCursor(14, visY + 4);
-      gfx->printf("LOOK OUTSIDE! %.0fkm %s - VISIBLE IN SKY!",
-                  sp.dist_km, getCompassStr(sp.bearing));
+      gfx->printf("LOOK OUTSIDE! %.0fmi %s - VISIBLE IN SKY!",
+                  Units::miles(sp.dist_km), getCompassStr(sp.bearing));
     } else {
       // Distant launch (e.g. Cape Canaveral / Boca Chica) - Slate card
       gfx->fillRoundRect(8, visY, SCREEN_W - 16, 16, 3, 0x0842);
       gfx->drawRoundRect(8, visY, SCREEN_W - 16, 16, 3, 0x0269);
       gfx->setTextColor(0xAD55);
       gfx->setCursor(14, visY + 4);
-      gfx->printf("SITE DIST: %.0fkm %s - BEYOND HORIZON",
-                  sp.dist_km, getCompassStr(sp.bearing));
+      gfx->printf("SITE DIST: %.0fmi %s - BEYOND HORIZON",
+                  Units::miles(sp.dist_km), getCompassStr(sp.bearing));
     }
   } else {
     gfx->setTextColor(COL_DIM_GRAY);

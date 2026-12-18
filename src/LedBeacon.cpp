@@ -19,7 +19,7 @@ void LedBeacon::begin() {
 }
 
 void LedBeacon::writeColor(uint8_t r, uint8_t g, uint8_t b) {
-  neopixelWrite(LED_PIN, r, g, b);
+  rgbLedWrite(LED_PIN, r, g, b);
 }
 
 void LedBeacon::setEmergency(bool active) {

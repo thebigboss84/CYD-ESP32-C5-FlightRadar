@@ -13,6 +13,7 @@ public:
   static float getAltitudeM();
   static int   getSatellites();
   static float getSpeedKmh();
+  static float getCourse();
   static float getHdop();
   static unsigned long getLastFixMs();
 

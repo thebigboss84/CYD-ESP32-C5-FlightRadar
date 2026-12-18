@@ -1,3 +1,4 @@
+#include "Units.h"
 #include "SeismicClient.h"
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
@@ -42,8 +43,13 @@ bool SeismicClient::hasActiveAlert() {
   return alertActive;
 }
 
-const SeismicRecord &SeismicClient::getLatest() {
+const SeismicRecord &SeismicClient::getFeatured() {
   static SeismicRecord empty = {};
+  // USGS sorts newest first. A smaller aftershock must not replace
+  // the event driving the warning banner, LED and speaker.
+  for (int i = 0; i < recordCount; ++i) {
+    if (records[i].is_alert) return records[i];
+  }
   if (recordCount > 0) {
     return records[0];
   }
@@ -67,7 +73,7 @@ bool SeismicClient::fetch(float userLat, float userLon) {
            "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=%.4f&longitude=%.4f&maxradiuskm=200&minmagnitude=1.5&orderby=time&limit=5",
            userLat, userLon);
 
-  Serial.printf("[USGS] Querying seismic events within 200km of (%.4f, %.4f)...\n", userLat, userLon);
+  Serial.printf("[USGS] Querying seismic events within ~124 mi of (%.4f, %.4f)...\n", userLat, userLon);
 
   WiFiClientSecure client;
   client.setInsecure();
@@ -118,7 +124,7 @@ bool SeismicClient::fetch(float userLat, float userLon) {
     rec.mag = props["mag"] | 0.0f;
 
     const char *placeStr = props["place"] | "Unknown location";
-    strncpy(rec.place, placeStr, sizeof(rec.place) - 1);
+    Units::formatPlace(rec.place, sizeof(rec.place), placeStr);
 
     rec.epoch_ms = props["time"] | 0LL;
 
@@ -142,8 +148,8 @@ bool SeismicClient::fetch(float userLat, float userLon) {
       alertActive = true;
     }
 
-    Serial.printf("[USGS] Tremor: M%.1f | %s | Dist: %.1fkm, Hdg: %.0f deg | Depth: %.1fkm | Age: %dm | Alert: %d\n",
-                  rec.mag, rec.place, rec.dist_km, rec.bearing, rec.depth_km, rec.age_min, rec.is_alert);
+    Serial.printf("[USGS] Tremor: M%.1f | %s | Dist: %.1fmi, Hdg: %.0f deg | Depth: %.1fmi | Age: %dm | Alert: %d\n",
+                  rec.mag, rec.place, Units::miles(rec.dist_km), rec.bearing, Units::miles(rec.depth_km), rec.age_min, rec.is_alert);
 
     recordCount++;
   }

@@ -1,3 +1,4 @@
+#include "Units.h"
 #include "WeatherView.h"
 #include "DisplayEngine.h"
 #include "WeatherClient.h"
@@ -20,12 +21,12 @@ void WeatherView::draw(const char *cityName) {
   gfx->setTextSize(2);
   gfx->setTextColor(COL_CYAN);
   gfx->setCursor(10, CONTENT_Y + 8);
-  gfx->printf("%.1f C", wx.temp_c);
+  gfx->printf("%.1f F", Units::fahrenheit(wx.temp_c));
 
   gfx->setTextSize(1);
   gfx->setTextColor(COL_GRAY);
   gfx->setCursor(104, CONTENT_Y + 14);
-  gfx->printf("Feels: %.1f C", wx.feels_like_c);
+  gfx->printf("Feels: %.1f F", Units::fahrenheit(wx.feels_like_c));
 
   DisplayEngine::drawWeatherIcon(260, CONTENT_Y + 6, wx.weather_code, COL_YELLOW);
 
@@ -41,7 +42,7 @@ void WeatherView::draw(const char *cityName) {
   gfx->setTextColor(COL_WHITE); gfx->printf("%d%%     ", wx.humidity);
 
   gfx->setTextColor(COL_GRAY); gfx->print("WIND: ");
-  gfx->setTextColor(COL_WHITE); gfx->printf("%.1f km/h (%.0f deg)", wx.wind_speed_kmh, wx.wind_dir_deg);
+  gfx->setTextColor(COL_WHITE); gfx->printf("%.1f mph (%.0f deg)", Units::mphFromKmh(wx.wind_speed_kmh), wx.wind_dir_deg);
 
   gfx->drawFastHLine(10, CONTENT_Y + 70, SCREEN_W - 20, COL_GRAY);
 
@@ -72,10 +73,10 @@ void WeatherView::draw(const char *cityName) {
 
     gfx->setTextColor(COL_WHITE);
     gfx->setCursor(cx + 8, startY + 58);
-    gfx->printf("H:%.0f C", wx.daily_max[i]);
+    gfx->printf("H:%.0f F", Units::fahrenheit(wx.daily_max[i]));
 
     gfx->setTextColor(COL_GRAY);
     gfx->setCursor(cx + 8, startY + 72);
-    gfx->printf("L:%.0f C", wx.daily_min[i]);
+    gfx->printf("L:%.0f F", Units::fahrenheit(wx.daily_min[i]));
   }
 }

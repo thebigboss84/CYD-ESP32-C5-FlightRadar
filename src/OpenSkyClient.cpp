@@ -1,3 +1,5 @@
+#include "Mobile.h"
+#include "Units.h"
 #include "OpenSkyClient.h"
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
@@ -9,14 +11,6 @@
 FlightRecord OpenSkyClient::flights[MAX_TRACKED_FLIGHTS];
 int OpenSkyClient::flightCount = 0;
 unsigned long OpenSkyClient::lastSuccessfulFetchMs = 0;
-
-float OpenSkyClient::metersToFeet(float m) {
-  return m * 3.28084f;
-}
-
-float OpenSkyClient::msToKnots(float ms) {
-  return ms * 1.94384f;
-}
 
 float OpenSkyClient::calcHaversine(float lat1, float lon1, float lat2, float lon2) {
   const float R = 6371.0f;
@@ -92,7 +86,7 @@ bool OpenSkyClient::fetch(float userLat, float userLon, float radiusKm) {
 
   char url[256];
   snprintf(url, sizeof(url),
-    "https://opensky-network.org/api/states/all?lamin=%.4f&lomin=%.4f&lamax=%.4f&lomax=%.4f",
+    "https://opensky-network.org/api/states/all?lamin=%.4f&lomin=%.4f&lamax=%.4f&lomax=%.4f&extended=1",
     userLat - degLat, userLon - degLon,
     userLat + degLat, userLon + degLon);
 
@@ -180,10 +174,14 @@ bool OpenSkyClient::fetch(float userLat, float userLon, float radiusKm) {
     r.on_ground = state[8].isNull()  ? false : state[8].as<bool>();
     r.vel_ms    = state[9].isNull()  ? 0.0f : state[9].as<float>();
     r.track     = state[10].isNull() ? 0.0f : state[10].as<float>();
-    r.vertical_rate_ms = state[11].isNull() ? 0.0f : state[11].as<float>();
+    r.vertical_rate_ms = state[11].isNull() ? NAN : state[11].as<float>();
     r.dist_km   = dist;
     r.bearing   = calcBearing(userLat, userLon, lat, lon);
     r.position_age_sec = positionAgeSec;
+    r.category = state[17] | 0;
+    r.positionEpoch = state[3] | 0U;
+    const char *op = Mobile::operatorHint(r.callsign);
+    if (op) snprintf(r.airline, sizeof(r.airline), "%s", op);
 
     // 1. Squawk parsing & Emergency Interception (7700/7600/7500)
     const char *sq = state[14] | "";
@@ -195,8 +193,8 @@ bool OpenSkyClient::fetch(float userLat, float userLon, float radiusKm) {
     if (strcmp(r.squawk, "7700") == 0 || strcmp(r.squawk, "7600") == 0 || strcmp(r.squawk, "7500") == 0) {
       r.is_emergency = true;
       r.emergency_code = atoi(r.squawk);
-      Serial.printf("[ALERT] EMERGENCY SQUAWK %s DETECTED! Flight: %s, Alt: %.0fm\n",
-                    r.squawk, r.callsign, r.alt_m);
+      Serial.printf("[ALERT] EMERGENCY SQUAWK %s DETECTED! Flight: %s, Alt: %.0fft\n",
+                    r.squawk, r.callsign, Units::feet(r.alt_m));
     }
 
     // 2. Military Aircraft Classification
@@ -220,17 +218,43 @@ bool OpenSkyClient::fetch(float userLat, float userLon, float radiusKm) {
 
     // 3. Police, Sheriff, CalFire & Medical Helo Classification
     r.is_helo_police = false;
-    if (csUpper.startsWith("CHP") || csUpper.startsWith("LAPD") ||
+    if (r.category == 8 || csUpper.startsWith("CHP") || csUpper.startsWith("LAPD") ||
         csUpper.startsWith("LASD") || csUpper.startsWith("AIR") ||
         csUpper.startsWith("CALFIRE") || csUpper.startsWith("TANKER") ||
         csUpper.startsWith("MERCY") || csUpper.startsWith("ANGEL") ||
         csUpper.startsWith("MEDEVAC") || csUpper.startsWith("LIFE") ||
         csUpper.startsWith("POLICE") || csUpper.startsWith("SHERIFF") ||
-        (!r.on_ground && r.alt_m > 0 && r.alt_m < 850.0f && r.vel_ms > 5.0f && r.vel_ms < 75.0f)) {
+        (r.category < 2 && !r.on_ground && r.alt_m > 0 && r.alt_m < 850.0f && r.vel_ms > 5.0f && r.vel_ms < 75.0f)) {
       r.is_helo_police = true;
     }
 
     insertSorted(r);
+  }
+
+  // Keep geographic samples, then reproject around the current GPS location.
+  // The incoming proximity sort may change on every request.
+  static Mobile::History banks[2][MAX_TRACKED_FLIGHTS] = {};
+  static int active = 0;
+  auto &previous = banks[active];
+  active ^= 1;
+  auto &current = banks[active];
+  memset(current, 0, sizeof(current));
+  for (int i = 0; i < flightCount; ++i) {
+    FlightRecord &f = flights[i];
+    if (f.on_ground || !f.positionEpoch || strlen(f.icao) != 6) continue;
+    Mobile::History &h = current[i];
+    for (const auto &old : previous) {
+      if (strcmp(old.id, f.icao) == 0) {
+        h = old;
+        break;
+      }
+    }
+    h.add(f.icao, f.positionEpoch, f.lat, f.lon);
+    for (int j = 1; j < h.count; ++j) {
+      const auto &p = h.points[j];
+      f.trail[f.trailCount++] = {calcHaversine(userLat, userLon, p.lat, p.lon),
+                                 calcBearing(userLat, userLon, p.lat, p.lon)};
+    }
   }
 
   Serial.printf("[OpenSky] Processed %d flights in range\n", flightCount);
