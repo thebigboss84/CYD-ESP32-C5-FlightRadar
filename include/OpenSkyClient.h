@@ -9,8 +9,6 @@ public:
   static int  getCount();
   static const FlightRecord *getFlight(int index);
   static const char *getCompassDir(float bearing);
-  static float metersToFeet(float m);
-  static float msToKnots(float ms);
   static int getDataAgeSeconds();
 
   // Emergency & Proximity queries

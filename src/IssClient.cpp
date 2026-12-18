@@ -1,3 +1,4 @@
+#include "Units.h"
 #include "IssClient.h"
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
@@ -69,7 +70,7 @@ bool IssClient::fetch(float userLat, float userLon) {
   iss.bearing = calcBearing(userLat, userLon, iss.lat, iss.lon);
   iss.valid   = true;
 
-  Serial.printf("[ISS] Pos: %.2f, %.2f | Dist: %.0fkm | Hdg: %.0f\n",
-                iss.lat, iss.lon, iss.dist_km, iss.bearing);
+  Serial.printf("[ISS] Pos: %.2f, %.2f | Dist: %.0fmi | Hdg: %.0f\n",
+                iss.lat, iss.lon, Units::miles(iss.dist_km), iss.bearing);
   return true;
 }

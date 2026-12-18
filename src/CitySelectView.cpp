@@ -1,3 +1,4 @@
+#include "Units.h"
 #include "CitySelectView.h"
 #include "DisplayEngine.h"
 #include "ConfigPortal.h"
@@ -52,7 +53,7 @@ void CitySelectView::draw() {
   gfx->setCursor(10, topBoxY + 35);
   float curLat = (usingGps && GpsManager::hasFix()) ? GpsManager::getLat() : ConfigPortal::getLat();
   float curLon = (usingGps && GpsManager::hasFix()) ? GpsManager::getLon() : ConfigPortal::getLon();
-  gfx->printf("Lat:%.3f Lon:%.3f (%.0fkm)", curLat, curLon, ConfigPortal::getRadius());
+  gfx->printf("Lat:%.3f Lon:%.3f (%.0fmi)", curLat, curLon, Units::miles(ConfigPortal::getRadius()));
 
   // Right side: GPS Telemetry
   gfx->setTextSize(1);

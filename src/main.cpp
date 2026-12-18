@@ -1,3 +1,4 @@
+#include "Units.h"
 #include <Arduino.h>
 #include <WiFi.h>
 #include <time.h>
@@ -156,8 +157,8 @@ void setup() {
     gfx->setCursor(16, 52);
     gfx->printf("Tracking: %s", ConfigPortal::getCityName());
     gfx->setCursor(16, 68);
-    gfx->printf("Airspace: %.0f km (%.4f, %.4f)",
-               ConfigPortal::getRadius(), ConfigPortal::getLat(), ConfigPortal::getLon());
+    gfx->printf("Airspace: %.0f mi (%.4f, %.4f)",
+               Units::miles(ConfigPortal::getRadius()), ConfigPortal::getLat(), ConfigPortal::getLon());
 
     // Big interactive touch button for setup
     gfx->fillRoundRect(16, 92, 288, 36, 6, 0x0861);
@@ -357,7 +358,7 @@ void loop() {
     if (now - lastSeismicFetch >= SEISMIC_REFRESH_MS) {
       lastSeismicFetch = now;
       SeismicClient::fetch(getActiveLat(), getActiveLon());
-      if (currentMode == MODE_SEISMIC || (currentMode == MODE_RADAR && SeismicClient::hasActiveAlert())) {
+      if (currentMode == MODE_SEISMIC || currentMode == MODE_RADAR) {
         redrawCurrentView();
       }
     }
@@ -388,7 +389,7 @@ void loop() {
   // 7. WS2812 Aerospace RGB Beacon Updates
   LedBeacon::setEmergency(OpenSkyClient::hasActiveEmergency());
   LedBeacon::setAircraftOverhead(OpenSkyClient::hasAircraftOverhead(6.0f));
-  const SeismicRecord &quake = SeismicClient::getLatest();
+  const SeismicRecord &quake = SeismicClient::getFeatured();
   LedBeacon::setSeismicAlert(SeismicClient::hasActiveAlert(), quake.mag);
 
   const SpaceXRecord &sp = SpaceXClient::getData();

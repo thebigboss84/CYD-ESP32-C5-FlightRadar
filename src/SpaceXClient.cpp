@@ -1,3 +1,4 @@
+#include "Units.h"
 #include "SpaceXClient.h"
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
@@ -126,8 +127,8 @@ bool SpaceXClient::fetch(float userLat, float userLon) {
   spaceX.details[sizeof(spaceX.details) - 1] = '\0';
 
   spaceX.valid = true;
-  Serial.printf("[SpaceX] Launch: %s | Pad: %s, %s (%.0fkm, Visible: %d)\n",
+  Serial.printf("[SpaceX] Launch: %s | Pad: %s, %s (%.0fmi, Visible: %d)\n",
                 spaceX.mission_name, spaceX.pad_name, spaceX.location_name,
-                spaceX.dist_km, spaceX.visible_in_sky);
+                Units::miles(spaceX.dist_km), spaceX.visible_in_sky);
   return true;
 }

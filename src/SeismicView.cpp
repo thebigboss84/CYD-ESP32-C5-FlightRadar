@@ -1,3 +1,4 @@
+#include "Units.h"
 #include "SeismicView.h"
 #include "DisplayEngine.h"
 #include "SeismicClient.h"
@@ -12,7 +13,7 @@ void SeismicView::draw() {
   // Deep aerospace dark canvas
   gfx->fillRect(0, CONTENT_Y, SCREEN_W, CONTENT_H, COL_BG_DARK);
 
-  const SeismicRecord &latest = SeismicClient::getLatest();
+  const SeismicRecord &latest = SeismicClient::getFeatured();
   bool alert = SeismicClient::hasActiveAlert();
 
   // 1. Primary Tremor Card (y: CONTENT_Y + 2 .. CONTENT_Y + 68)
@@ -61,9 +62,9 @@ void SeismicView::draw() {
   gfx->setTextColor(alert ? 0xF800 : COL_YELLOW);
   gfx->setCursor(66, cardY + 6);
   if (alert) {
-    gfx->print("! ACTIVE SEISMIC WARNING (< 200km)");
+    gfx->print("! ACTIVE SEISMIC WARNING (~124 mi)");
   } else {
-    gfx->print("USGS SEISMIC OBSERVATORY (< 200km)");
+    gfx->print("USGS SEISMIC OBSERVATORY (~124 mi)");
   }
 
   if (latest.valid) {
@@ -79,25 +80,25 @@ void SeismicView::draw() {
     // Distance & Bearing
     gfx->setTextColor(COL_CYAN);
     gfx->setCursor(66, cardY + 30);
-    gfx->printf("Dist: %.1f km (%.0f deg) | Depth: %.1f km",
-               latest.dist_km, latest.bearing, latest.depth_km);
+    gfx->printf("%.1f mi (%.0f deg) | Depth %.1f mi",
+               Units::miles(latest.dist_km), latest.bearing, Units::miles(latest.depth_km));
 
     // Age / Elapsed time
     gfx->setTextColor(latest.age_min <= 90 ? 0xFFE0 : COL_GRAY);
     gfx->setCursor(66, cardY + 42);
-    gfx->printf("Occurred: %d min ago (Epoch: %s)",
+    gfx->printf("Occurred: %d min ago (%s)",
                latest.age_min, latest.is_alert ? "ALERT" : "Normal");
 
     // Wave propagation status
     gfx->setTextColor(0x8410);
     gfx->setCursor(66, cardY + 54);
-    gfx->print("P-Wave ~6km/s, S-Wave ~3.5km/s: Passed");
+    gfx->print("Typical P ~3.7 mi/s, S ~2.2 mi/s");
   } else {
     gfx->setTextColor(COL_GRAY);
     gfx->setCursor(66, cardY + 24);
     gfx->print("No recent tremors reported by USGS.");
     gfx->setCursor(66, cardY + 40);
-    gfx->print("Monitoring 200 km radius...");
+    gfx->print("Monitoring ~124 mi radius...");
   }
 
   // 2. Simulated Seismogram Waveform Trace (y: CONTENT_Y + 70 .. CONTENT_Y + 116, height 46px)
@@ -108,7 +109,7 @@ void SeismicView::draw() {
   gfx->setTextSize(1);
   gfx->setTextColor(COL_YELLOW);
   gfx->setCursor(6, listY);
-  gfx->print("RECENT REGIONAL TREMORS (< 200km):");
+  gfx->print("RECENT REGIONAL TREMORS (~124 mi):");
 
   int count = SeismicClient::getCount();
   int rowY = listY + 11;
@@ -131,7 +132,7 @@ void SeismicView::draw() {
     // Distance
     gfx->setTextColor(COL_CYAN);
     gfx->setCursor(34, rowY + 2);
-    gfx->printf("%3.0fkm", rec->dist_km);
+    gfx->printf("%3.0fmi", Units::miles(rec->dist_km));
 
     // Age
     gfx->setTextColor(COL_GRAY);

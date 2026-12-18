@@ -1,5 +1,20 @@
 # 3D Printable Enclosure Guide: CYD-C5 Aerospace Radar
 
+## Part sizes in inches
+
+These are the outer dimensions of the supplied STL files, rounded to three decimal places.
+
+| Part | Width × height × depth (in) |
+| --- | --- |
+| Standard front bezel | 3.701 × 2.677 × 0.217 |
+| Standard rear shell | 3.701 × 2.677 × 0.984 |
+| TopPod front bezel | 3.701 × 3.661 × 0.157 |
+| TopPod rear shell | 3.701 × 3.661 × 0.984 |
+| Desk stand | 3.307 × 2.992 × 1.339 |
+
+Import the STL files at 100% scale in millimeters. The fabrication notes retain the original CAD dimensions, slicer settings and M3 hardware sizes for fit.
+
+
 Custom-engineered 3D printable desktop enclosure designed specifically for the **RockBase NM-CYD-C5** (ESP32-C5 2.8" Touch Display) and the **GY-GPS6MV2 (u-blox NEO-6M)** GPS module with its ceramic patch antenna.
 
 ---
@@ -46,7 +61,7 @@ To suit different desk setups and printing preferences, two enclosure designs ar
 | :--- | :--- | :---: |
 | **`AeroRadar_Front_Bezel.stl`** | Standard front faceplate ($94\times 68\text{ mm}$) with stepped underside alignment tongue, LCD glass pocket, $62\times 44\text{ mm}$ window, and M3 counterbores | ~50 mins |
 | **`AeroRadar_Rear_Enclosure.stl`** | Unified flat-bottom chassis ($94\times 68\times 25\text{ mm}$) with $11\text{ mm}$ internal basement, dual GPS bays, 4x PCB corner standoffs ($78\times 42\text{ mm}$ spacing), dual USB-C cutout | ~1 hr 55 mins |
-| **`AeroRadar_Desk_Stand_25deg.stl`** | Universal 25° viewing angle desk cradle ($80\text{ mm}$ width) with anti-slip front lip and rear USB-C cable tunnel | ~1 hr 20 mins |
+| **`AeroRadar_Desk_Stand_25deg.stl`** | Universal 25° viewing angle desk cradle (3.31 in wide) with anti-slip front lip and rear USB-C cable tunnel | ~1 hr 20 mins |
 | **`AeroRadar_Front_Bezel_TopPod.stl`** | Tactical cockpit front bezel ($94\times 93\text{ mm}$) with LCD window and upper sun-visor brow | ~1 hr 05 mins |
 | **`AeroRadar_Rear_Enclosure_TopPod.stl`** | Tactical cockpit rear enclosure with apex skyward antenna radome and vertical receiver slot | ~2 hr 20 mins |
 | **`AeroRadar_CYD_C5.scad`** | Complete parametric OpenSCAD source file with selectors for all parts and tolerances | N/A (CAD Source) |
@@ -62,7 +77,7 @@ To suit different desk setups and printing preferences, two enclosure designs ar
 | **GY-GPS6MV2 / NM-ATGM336H** | 1 | GPS positioning module + Ceramic Patch Antenna ($25\times 25\times 8\text{ mm}$) |
 | **M3 x 14mm Socket Head Screws** | 4 | Fastens Front Bezel through PCB into Rear Enclosure |
 | **M3 x 4mm Heat-Set Inserts** *(Optional)* | 4 | Melted into rear standoff bosses (or use self-tapping M3 directly into plastic) |
-| **4-Pin Jumper Ribbon Cable** | 1 | Connects GPS to NM-CYD-C5 LP-UART P5 header (~6 cm length) |
+| **4-Pin Jumper Ribbon Cable** | 1 | Connects GPS to NM-CYD-C5 LP-UART P5 header (~2.4 in length) |
 | **8mm Adhesive Rubber Bumper Feet** *(Optional)* | 4 | Inserted into the underside sockets of the Desk Stand |
 
 ---
@@ -114,7 +129,7 @@ To suit different desk setups and printing preferences, two enclosure designs ar
 
 ### Step-by-Step Assembly
 1. **Prepare Wiring**:
-   * Cut 4 female-to-female DuPont jumper wires to approximately $6\text{ cm}$ ($2.5\text{ in}$).
+   * Cut 4 female-to-female DuPont jumper wires to approximately 2.4 in.
    * Plug into the GY-GPS6MV2 module header pins (`VCC, RX, TX, GND`).
 2. **Install GPS & Antenna into Rear Shell**:
     * **For Style A (Unified Flat-Bottom Chassis)**:

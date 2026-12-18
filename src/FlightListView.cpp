@@ -1,3 +1,4 @@
+#include "Units.h"
 #include "FlightListView.h"
 #include "DisplayEngine.h"
 #include "OpenSkyClient.h"
@@ -52,22 +53,18 @@ void FlightListView::drawRow(int flightIdx, int displayRow, bool isSelected) {
   } else if (isnan(f->alt_m)) {
     gfx->print("  ----");
   } else {
-    gfx->printf("%5.0fft", OpenSkyClient::metersToFeet(f->alt_m));
+    gfx->printf("%5.0fft", Units::feet(f->alt_m));
   }
 
   // 4. Speed (X: 208..254)
   gfx->setCursor(210, y + 6);
   gfx->setTextColor(COL_GRAY);
-  if (f->vel_ms > 1.0f) {
-    gfx->printf("%3.0fkn", OpenSkyClient::msToKnots(f->vel_ms));
-  } else {
-    gfx->print("  0kn");
-  }
+  gfx->printf("%3.0fmph", Units::mphFromMps(f->vel_ms));
 
   // 5. Distance (X: 256..318)
   gfx->setTextColor(COL_YELLOW);
   gfx->setCursor(262, y + 6);
-  gfx->printf("%4.0fkm", f->dist_km);
+  gfx->printf("%4.0fmi", Units::miles(f->dist_km));
 }
 
 void FlightListView::drawDetail(int index) {
@@ -117,17 +114,24 @@ void FlightListView::drawDetail(int index) {
   gfx->setTextColor(COL_GRAY); gfx->print("ALT:  ");
   gfx->setTextColor(COL_WHITE);
   if (f->on_ground) gfx->print("ON GROUND      ");
-  else gfx->printf("%.0fft (%.0fm)   ", OpenSkyClient::metersToFeet(f->alt_m), f->alt_m);
+  else if (isnan(f->alt_m)) gfx->print("--   ");
+  else gfx->printf("%.0fft   ", Units::feet(f->alt_m));
 
   gfx->setTextColor(COL_GRAY); gfx->print("SPD: ");
   gfx->setTextColor(COL_WHITE);
-  gfx->printf("%.0fkn (%.0f km/h)", OpenSkyClient::msToKnots(f->vel_ms), f->vel_ms * 3.6f);
+  gfx->printf("%.0f mph", Units::mphFromMps(f->vel_ms));
+
+  gfx->setCursor(10, sheetY + 96);
+  gfx->setTextColor(COL_GRAY); gfx->print("VERTICAL SPEED: ");
+  gfx->setTextColor(COL_WHITE);
+  if (isnan(f->vertical_rate_ms)) gfx->print("--");
+  else gfx->printf("%+.0f ft/min", Units::feet(f->vertical_rate_ms) * 60.0f);
 
   // Flight Dynamics Line 2: Distance & Track
   gfx->setCursor(10, sheetY + 82);
   gfx->setTextColor(COL_GRAY); gfx->print("DIST: ");
   gfx->setTextColor(COL_YELLOW);
-  gfx->printf("%.1fkm (%s)   ", f->dist_km, OpenSkyClient::getCompassDir(f->bearing));
+  gfx->printf("%.1fmi (%s)   ", Units::miles(f->dist_km), OpenSkyClient::getCompassDir(f->bearing));
 
   gfx->setTextColor(COL_GRAY); gfx->print("HDG: ");
   gfx->setTextColor(COL_WHITE);
@@ -161,7 +165,7 @@ void FlightListView::draw() {
   if (totalFlights == 0) {
     gfx->setTextColor(COL_GRAY);
     gfx->setCursor(80, CONTENT_Y + 80);
-    gfx->print("No aircraft currently in range.");
+    gfx->print(OpenSkyClient::getDataAgeSeconds() < 0 ? "OpenSky feed unavailable." : "No aircraft reported in range.");
     return;
   }
 
